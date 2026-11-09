@@ -26,11 +26,11 @@ Le jeton **remplace la facture papier**. Il suit le téléphone de main en main 
 |---|---|---|
 | **Revendeur de téléphone reconditionné** | Personne | Établit le lien entre la facture de vente et les informations du téléphone, et signe l'attestation d'origine. |
 | **Propriétaire du téléphone reconditionné** | Personne | Déclare son appareil, détient le jeton et la clé de ses données, et prouve sa légitimité. |
-| **Acquéreur d'occasion** *(à ajouter au diagramme)* | Personne | Vérifie un téléphone avant achat et reçoit le jeton lors de la cession. |
-| **Forces de l'ordre / PLCC** *(à ajouter au diagramme)* | Personne / organisation | Reçoivent les éléments de traçage d'un appareil déclaré volé. |
+| **Acquéreur d'occasion** | Personne | Vérifie un téléphone avant achat et reçoit le jeton lors de la cession. |
+| **Forces de l'ordre / PLCC** | Personne / organisation | Reçoivent les éléments de traçage d'un appareil déclaré volé. |
 | **Système de tokénisation** | Système (périmètre du projet) | Émet les jetons, gère les attestations et le registre de statut des appareils. |
 | **IPFS** | Système externe | Stocke les attestations chiffrées, adressées par leur contenu. |
-| **Blockchain publique** *(à ajouter au diagramme)* | Système externe | Registre des jetons : unicité, propriété, transferts. |
+| **Blockchain publique** | Système externe | Registre des jetons : unicité, propriété, transferts. |
 
 ## 4. Mission
 
@@ -116,17 +116,64 @@ téléphone volé dont le vendeur ne présente aucun jeton, ce qui contredit la 
   système, par exemple un partage de secret 2 sur 3.
 - À la cession, l'ancien propriétaire rechiffre les données pour le nouveau.
 
-### Arbitrage n°3 — Rôle de la blockchain (orientation)
+### Arbitrage n°3 — Rôle de la blockchain (DÉCIDÉ : L2 EVM publique)
 IPFS garantit l'**intégrité** des données, mais ni la **propriété** ni l'**unicité**.
 Une blockchain publique, externe au système, porte les jetons (de type NFT). Chaque jeton
 référence le CID IPFS de l'attestation chiffrée.
+
+**La décision.** Les jetons sont émis sur une **couche 2 (L2) publique compatible EVM**
+(Base, Polygon PoS ou Arbitrum, choix final ouvert, voir
+[piletechnologique.md](piletechnologique.md)), au standard ERC-721.
+- Les frais sont faibles, de l'ordre du centime par opération, ce qui est compatible avec un
+  jeton par téléphone vendu.
+- La chaîne reste publique : les preuves survivent à la disparition de l'éditeur
+  (mission 6).
+- L'outillage est mature : Solidity, bibliothèques auditées, abstraction de compte.
+
+**Options écartées.**
+- **Ethereum L1** : frais trop élevés et trop variables pour un jeton par vente.
+- **Blockchain permissionnée** (consortium) : contredit la mission 6, car les preuves
+  dépendraient des opérateurs du consortium.
+
+### Arbitrage n°4 — Frais de transaction sponsorisés par l'éditeur (DÉCIDÉ, phase gratuite)
+
+**Le problème.** Toute écriture sur la blockchain (émission, transfert, déclaration de vol)
+coûte des frais (*gas*) payés au réseau. L'application doit être **gratuite pour les
+utilisateurs** dans un premier temps, et le propriétaire ne doit jamais avoir à acheter ni
+à manipuler de crypto-actifs (principe « simplicité pour les acteurs »).
+
+**La décision.**
+- Chaque utilisateur dispose d'un **portefeuille intelligent** (abstraction de compte,
+  ERC-4337), créé automatiquement par l'application et protégé par une passkey ou la
+  biométrie du téléphone.
+- Les opérations passent par un **paymaster** : un contrat alimenté en fonds par l'éditeur,
+  qui paie le gas à la place de l'utilisateur.
+- Les lectures (consultation du statut, vérification d'une preuve de possession) ne coûtent
+  rien et ne sont pas concernées.
+
+**Le prix accepté.**
+- Un **coût réel pour l'éditeur**, faible et prévisible (de l'ordre de quelques dizaines à
+  quelques centaines de dollars pour 10 000 opérations, selon le réseau).
+- Un **nouveau point de centralisation** : le paymaster.
+
+**Mesures de compensation.**
+- **Règles de sponsoring** pour empêcher l'abus : seuls les revendeurs autorisés voient leurs
+  émissions sponsorisées, et les transferts et déclarations sont limités par jeton et par
+  période.
+- **Mode de repli** : si le paymaster s'arrête (fonds épuisés ou disparition de l'éditeur),
+  les jetons, les transferts et les preuves restent valides. Seule la gratuité s'arrête, et
+  le propriétaire peut payer lui-même le gas depuis son portefeuille.
+- **Supervision** du solde du paymaster et alerte avant épuisement.
+
+**Évolution prévue.** Après la phase gratuite, le coût pourra être refacturé aux revendeurs
+(abonnement ou prix par émission) sans rien changer pour les propriétaires.
 
 ## 7. Principes directeurs
 
 - **Vérifiabilité** : toute attestation est signée par son émetteur et vérifiable par un tiers.
 - **Divulgation minimale** : chaque vérification révèle le strict nécessaire.
 - **Décentralisation par défaut, centralisation explicite** : toute centralisation est un
-  arbitrage documenté, limité et compensé (voir l'arbitrage n°1).
+  arbitrage documenté, limité et compensé (voir les arbitrages n°1 et n°4).
 - **Protection des données personnelles** : aucune donnée personnelle ni IMEI en clair sur
   IPFS ou la blockchain.
 - **Simplicité pour les acteurs** : la cryptographie est invisible pour l'utilisateur.
@@ -150,7 +197,9 @@ référence le CID IPFS de l'attestation chiffrée.
 - **Revendeurs agréés** : qui autorise un revendeur à émettre des jetons ?
 - **Déclaration de vol** : faut-il une validation (dépôt de plainte, PLCC) avant d'afficher
   le statut « volé », pour éviter les déclarations abusives ?
-- **Choix de la blockchain** : réseau public, frais de transaction, qui les paie ?
+- **Choix du L2** : Base, Polygon PoS ou Arbitrum (L2 EVM décidé, arbitrage n°3 ;
+  frais sponsorisés, arbitrage n°4).
+- **Modèle économique après la phase gratuite** : abonnement revendeur ou prix par émission ?
 - **Accès au service de consultation** : public et anonyme avec limitation, ou réservé
   aux comptes vérifiés ?
 - **Cadre légal** : obligations locales sur la conservation des données et la coopération
