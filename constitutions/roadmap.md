@@ -30,9 +30,10 @@
   l'éditeur, en attendant un dispositif d'agrément (mission.md §9).
 - [x] **Déclaration de vol** : par défaut, immédiate par le détenteur du jeton ; validation
   par dépôt de plainte à réexaminer en phase 4.
-- [ ] **Cadre légal du pays pilote** : conservation des données, coopération avec la PLCC,
-  statut juridique des jetons.
-- [ ] **Pays et revendeurs pilotes** identifiés.
+- [x] **Pays pilote** : Côte d'Ivoire.
+- [ ] **Cadre légal** : analyse préparatoire faite ([cadrelegal.md](cadrelegal.md)) ;
+  validation par un juriste et dossier ARTCI à mener (cadrelegal.md §7).
+- [ ] **Revendeurs pilotes** identifiés.
 
 **Jalon 0** : toutes les décisions ci-dessus sont reportées dans mission.md ou
 piletechnologique.md avec le statut DÉCIDÉ.
@@ -100,6 +101,8 @@ propriétaires s'en servent.
 - [ ] **Mode de repli testé** : paymaster arrêté, le propriétaire peut encore transférer son
   jeton en payant lui-même le gas.
 - [ ] **Documentation publique** : comment vérifier un téléphone, comment déclarer un vol.
+- [ ] **Formalités ARTCI** accomplies (déclaration ou autorisation, transferts hors
+  CEDEAO) avant toute ouverture au public.
 - [ ] Publication sur les magasins d'applications.
 
 **Jalon 3** : audit sans point critique ouvert, mode de repli démontré, application publiée.
@@ -110,6 +113,10 @@ propriétaires s'en servent.
 - [ ] **Gel des mises à jour du contrat** une fois audité et stabilisé (mission 6).
 - [ ] **Coopération formalisée avec les forces de l'ordre / PLCC** : procédure de
   transmission des éléments de traçage (CU3) et d'identification du revendeur émetteur.
+- [ ] **Partenariat ARTCI / opérateurs** : croiser la consultation de statut avec la liste
+  noire IMEI de la GSMA (cadrelegal.md §4).
+- [ ] **Intégration FNE** pour préremplir l'attestation, si la DGI propose une API
+  (cadrelegal.md §3).
 - [ ] **Modèle économique après la phase gratuite** : abonnement revendeur ou prix par
   émission (arbitrage n°4).
 - [ ] **Accès au service de consultation** : public ou réservé aux comptes vérifiés, selon

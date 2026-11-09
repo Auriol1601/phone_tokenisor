@@ -8,8 +8,12 @@
 Donner à chaque téléphone reconditionné une **identité numérique vérifiable**, qui relie
 l'appareil à sa facture de vente et à ses propriétaires successifs.
 
-Le jeton **remplace la facture papier**. Il suit le téléphone de main en main et permet
-à son détenteur de **prouver sa légitimité sans tout révéler**.
+Le jeton **remplace la copie papier de la facture** remise à l'acheteur. La facture légale
+reste la facture normalisée électronique (FNE) de la DGI, à laquelle l'attestation se
+rattache (voir [cadrelegal.md](cadrelegal.md) §3). Le jeton suit le téléphone de main en
+main et permet à son détenteur de **prouver sa légitimité sans tout révéler**.
+
+Pays pilote : **Côte d'Ivoire**.
 
 ## 2. Problème adressé
 
@@ -61,8 +65,10 @@ champs (prix, identité) restent cachés.
 4. Un vendeur incapable de transférer le jeton est un **signal d'alerte**.
 
 ### CU3 — Déclarer un vol et coopérer avec la police / PLCC
-1. Le propriétaire déclare le vol. Le statut « volé » devient visible lors de toute
-   consultation (CU2).
+1. Le propriétaire déclare le vol, en indiquant s'il le souhaite le numéro de sa plainte.
+   Le statut « volé » devient visible lors de toute consultation (CU2). L'application le
+   renvoie vers le dépôt de plainte et le blocage IMEI par son opérateur, que le système
+   complète sans les remplacer (cadrelegal.md §4).
 2. Il transmet aux forces de l'ordre, par divulgation sélective, les éléments de traçage :
    IMEI, numéro de série, modèle, revendeur d'origine.
 3. Si l'enquête se fait sans le propriétaire, la blockchain désigne le **revendeur émetteur**.
@@ -206,5 +212,6 @@ utilisateurs** dans un premier temps, et le propriétaire ne doit jamais avoir �
 - **Modèle économique après la phase gratuite** : abonnement revendeur ou prix par émission ?
 - **Accès au service de consultation** : public et anonyme avec limitation, ou réservé
   aux comptes vérifiés ?
-- **Cadre légal** : obligations locales sur la conservation des données et la coopération
-  avec la PLCC.
+- **Cadre légal** : analysé pour la Côte d'Ivoire dans [cadrelegal.md](cadrelegal.md).
+  Les points ouverts (dossier ARTCI, blockchain publique et transferts hors CEDEAO,
+  statut des crypto-actifs) sont à valider par un juriste.

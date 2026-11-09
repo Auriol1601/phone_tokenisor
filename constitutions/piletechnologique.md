@@ -118,7 +118,8 @@ les jetons.
 ### 4.1 Format — SD-JWT VC (PAR DÉFAUT)
 
 - Le revendeur signe l'attestation, et **chaque champ** (modèle, date, revendeur, prix,
-  IMEI, numéro de série, identité) est divulgable séparément.
+  IMEI, numéro de série, identité, **référence FNE ou RNE**) est divulgable séparément.
+  La référence FNE rattache l'attestation à la facture légale (cadrelegal.md §3).
 - Le propriétaire révèle uniquement les champs choisis (CU1, CU3). Le vérificateur contrôle
   la signature du revendeur sur ces champs.
 - Standard IETF, compatible avec l'écosystème des identités numériques (portefeuilles
@@ -193,5 +194,5 @@ les jetons.
 ## 7. Points ouverts
 
 - **Procédure de rotation du pepper** compatible avec les HMAC inscrits sur la chaîne (§5.1).
-- **Hébergement** des services centralisés (cloud, région, conformité aux règles locales
-  sur les données).
+- **Hébergement** des services centralisés : en CEDEAO, ou hors CEDEAO avec autorisation
+  de transfert de l'ARTCI (cadrelegal.md §2).
