@@ -22,12 +22,14 @@
 **Objectif** : prendre les décisions sans lesquelles le code devrait être réécrit.
 
 **Décisions à prendre**
-- [ ] **Réseau L2** : Base, Polygon PoS ou Arbitrum (piletechnologique.md §2.1).
-- [ ] **Évolutivité du contrat** : non évolutif ou proxy avec timelock (§2.2). Le choix doit
-  être fait avant tout déploiement réel, car il ne peut pas être changé ensuite.
-- [ ] **Revendeurs agréés, version pilote** : par exemple une liste blanche gérée par
+- [x] **Réseau L2** : Arbitrum One (piletechnologique.md §2.1).
+- [x] **Évolutivité du contrat** : par défaut, proxy UUPS avec timelock et multisignature,
+  gelé après audit (§2.2). À reconfirmer avant le premier déploiement réel, car il ne peut
+  pas être changé ensuite.
+- [x] **Revendeurs agréés, version pilote** : par défaut, liste blanche gérée par
   l'éditeur, en attendant un dispositif d'agrément (mission.md §9).
-- [ ] **Déclaration de vol** : immédiate, ou soumise à validation (dépôt de plainte) ?
+- [x] **Déclaration de vol** : par défaut, immédiate par le détenteur du jeton ; validation
+  par dépôt de plainte à réexaminer en phase 4.
 - [ ] **Cadre légal du pays pilote** : conservation des données, coopération avec la PLCC,
   statut juridique des jetons.
 - [ ] **Pays et revendeurs pilotes** identifiés.
@@ -57,7 +59,7 @@ piletechnologique.md avec le statut DÉCIDÉ.
 **Jalon 1**
 - Le script de bout en bout passe sur le testnet.
 - Le coût réel d'une émission et d'un transfert est mesuré et reporté dans l'arbitrage n°4.
-- Le fournisseur de bundler/paymaster et le SDK de compte sont choisis (§3).
+- Le choix par défaut Safe + Pimlico est confirmé ou remplacé, au vu des coûts mesurés (§3).
 
 ## Phase 2 — MVP pilote
 
@@ -105,6 +107,7 @@ propriétaires s'en servent.
 ## Phase 4 — Extension
 
 - [ ] **Dispositif d'agrément des revendeurs** au-delà de la liste blanche pilote.
+- [ ] **Gel des mises à jour du contrat** une fois audité et stabilisé (mission 6).
 - [ ] **Coopération formalisée avec les forces de l'ordre / PLCC** : procédure de
   transmission des éléments de traçage (CU3) et d'identification du revendeur émetteur.
 - [ ] **Modèle économique après la phase gratuite** : abonnement revendeur ou prix par

@@ -122,8 +122,8 @@ Une blockchain publique, externe au système, porte les jetons (de type NFT). Ch
 référence le CID IPFS de l'attestation chiffrée.
 
 **La décision.** Les jetons sont émis sur une **couche 2 (L2) publique compatible EVM**
-(Base, Polygon PoS ou Arbitrum, choix final ouvert, voir
-[piletechnologique.md](piletechnologique.md)), au standard ERC-721.
+**Arbitrum One** (testnet : Arbitrum Sepolia, comparaison dans
+[piletechnologique.md](piletechnologique.md) §2.1), au standard ERC-721.
 - Les frais sont faibles, de l'ordre du centime par opération, ce qui est compatible avec un
   jeton par téléphone vendu.
 - La chaîne reste publique : les preuves survivent à la disparition de l'éditeur
@@ -134,6 +134,9 @@ référence le CID IPFS de l'attestation chiffrée.
 - **Ethereum L1** : frais trop élevés et trop variables pour un jeton par vente.
 - **Blockchain permissionnée** (consortium) : contredit la mission 6, car les preuves
   dépendraient des opérateurs du consortium.
+- **Polygon PoS** : chaîne latérale, sa sécurité ne repose pas sur Ethereum.
+- **Base** : alternative crédible, mais une seule entreprise peut modifier le protocole
+  sans délai, ce qui contredit la mission 6.
 
 ### Arbitrage n°4 — Frais de transaction sponsorisés par l'éditeur (DÉCIDÉ, phase gratuite)
 
@@ -195,10 +198,11 @@ utilisateurs** dans un premier temps, et le propriétaire ne doit jamais avoir �
 ## 9. Questions ouvertes
 
 - **Revendeurs agréés** : qui autorise un revendeur à émettre des jetons ?
+  *Par défaut pour le pilote : liste blanche gérée par l'éditeur.*
 - **Déclaration de vol** : faut-il une validation (dépôt de plainte, PLCC) avant d'afficher
   le statut « volé », pour éviter les déclarations abusives ?
-- **Choix du L2** : Base, Polygon PoS ou Arbitrum (L2 EVM décidé, arbitrage n°3 ;
-  frais sponsorisés, arbitrage n°4).
+  *Par défaut : déclaration immédiate par le détenteur du jeton, seul habilité à la faire,
+  affichée comme « déclaré volé par le propriétaire ».*
 - **Modèle économique après la phase gratuite** : abonnement revendeur ou prix par émission ?
 - **Accès au service de consultation** : public et anonyme avec limitation, ou réservé
   aux comptes vérifiés ?

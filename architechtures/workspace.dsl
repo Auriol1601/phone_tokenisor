@@ -26,11 +26,8 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
         ipfs = softwareSystem "IPFS" "Stocke les attestations chiffrées, adressées par leur contenu (CID)." {
             tags "Système externe"
         }
-        blockchainPublique = softwareSystem "Blockchain publique (L2 EVM)" "Registre des jetons : unicité, propriété et transferts. Chaque jeton référence le CID IPFS de l'attestation chiffrée." {
-            properties {
-                "Point ouvert" "L2 EVM décidé (arbitrage n°3) ; réseau précis à choisir : Base, Polygon PoS ou Arbitrum (piletechnologique.md §2.1)"
-            }
-            tags "Système externe" "Point ouvert"
+        blockchainPublique = softwareSystem "Arbitrum One (L2 Ethereum)" "Registre des jetons : unicité, propriété et transferts. Chaque jeton référence le CID IPFS de l'attestation chiffrée." {
+            tags "Système externe"
         }
 
         // ---------------------------------------------------------------
@@ -38,28 +35,28 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
         // ---------------------------------------------------------------
         systemeTokenisation = softwareSystem "Système de tokénisation de téléphone reconditionné" "Émet les jetons, gère les attestations et le registre de statut des appareils." {
 
-            appRevendeur = container "Application revendeur" "Utilisée par le revendeur pour émettre l'attestation d'achat signée et le jeton lors d'une vente. Chiffre l'attestation côté navigateur." "Web, Next.js (proposé)" {
+            appRevendeur = container "Application revendeur" "Utilisée par le revendeur pour émettre l'attestation d'achat signée et le jeton lors d'une vente. Chiffre l'attestation côté navigateur." "Web, Next.js (par défaut)" {
                 tags "Proposition"
             }
-            appProprietaire = container "Application / portefeuille propriétaire" "Détient la clé du portefeuille du jeton et la clé de chiffrement des données ; signe les défis, divulgue sélectivement les champs de l'attestation, transfère le jeton, déclare le vol. Compte intelligent ERC-4337 signé par passkey." "Flutter, ERC-4337 (proposé)" {
+            appProprietaire = container "Application / portefeuille propriétaire" "Détient la clé du portefeuille du jeton et la clé de chiffrement des données ; signe les défis, divulgue sélectivement les champs de l'attestation, transfère le jeton, déclare le vol. Compte intelligent ERC-4337 signé par passkey." "Flutter, compte Safe ERC-4337, Pimlico (par défaut)" {
                 tags "Proposition"
             }
-            apiBackend = container "API backend" "Interface serveur du système utilisée par les applications. Le périmètre exact de ses responsabilités reste à définir. Elle ne peut jamais déchiffrer seule les attestations. Indexe les événements du contrat et applique les règles de sponsoring du paymaster." "TypeScript, Node.js, viem (proposé)" {
+            apiBackend = container "API backend" "Interface serveur du système utilisée par les applications. Le périmètre exact de ses responsabilités reste à définir. Elle ne peut jamais déchiffrer seule les attestations. Indexe les événements du contrat et applique les règles de sponsoring du paymaster." "TypeScript, Node.js, viem (par défaut)" {
                 tags "Proposition"
             }
-            serviceConsultation = container "Service de consultation IMEI" "Calcule HMAC(pepper, IMEI), interroge le registre et ne renvoie que le statut (non tokénisé, actif, volé). Point de centralisation assumé (arbitrage n°1) : limitation de débit, journal d'audit, rotation du pepper." "HMAC-SHA-256 (proposé)" {
+            serviceConsultation = container "Service de consultation IMEI" "Calcule HMAC(pepper, IMEI), interroge le registre et ne renvoie que le statut (non tokénisé, actif, volé). Point de centralisation assumé (arbitrage n°1) : limitation de débit, journal d'audit, rotation du pepper." "HMAC-SHA-256 (par défaut)" {
                 properties {
                     "Point ouvert" "Accès au service : public et anonyme avec limitation, ou réservé aux comptes vérifiés ? (mission.md §9)"
                 }
                 tags "Proposition" "Point ouvert"
             }
-            hsm = container "HSM / coffre-fort de clés" "Stocke le pepper utilisé pour calculer le HMAC de l'IMEI. Le pepper ne permet aucun déchiffrement." "KMS cloud ou HSM, clé non exportable (proposé)" {
+            hsm = container "HSM / coffre-fort de clés" "Stocke le pepper utilisé pour calculer le HMAC de l'IMEI. Le pepper ne permet aucun déchiffrement." "KMS cloud ou HSM, clé non exportable (par défaut)" {
                 tags "Proposition" "Stockage"
             }
-            smartContracts = container "Smart contracts du registre de jetons" "Code du projet déployé sur la blockchain publique : unicité, propriété, transferts et statut des jetons. Inclut le paymaster ERC-4337 qui sponsorise les frais (arbitrage n°4)." "Solidity, ERC-721, OpenZeppelin (proposé)" {
+            smartContracts = container "Smart contracts du registre de jetons" "Code du projet déployé sur la blockchain publique : unicité, propriété, transferts et statut des jetons. Inclut le paymaster ERC-4337 qui sponsorise les frais (arbitrage n°4)." "Solidity, ERC-721, OpenZeppelin, proxy UUPS + timelock (par défaut)" {
                 tags "Proposition"
             }
-            baseIndex = container "Base d'index" "Cache HMAC(pepper, IMEI) → identifiant du jeton → statut, alimenté par les événements du contrat. La blockchain reste la source de vérité : l'index est reconstructible." "PostgreSQL (proposé)" {
+            baseIndex = container "Base d'index" "Cache HMAC(pepper, IMEI) → identifiant du jeton → statut, alimenté par les événements du contrat. La blockchain reste la source de vérité : l'index est reconstructible." "PostgreSQL (par défaut)" {
                 tags "Proposition" "Stockage"
             }
         }
