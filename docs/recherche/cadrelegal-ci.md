@@ -1,7 +1,7 @@
 # Cadre légal — Côte d'Ivoire (pays pilote)
 
-> Découle de [mission.md](mission.md) (§9, question « cadre légal ») et alimente la phase 0
-> de la [roadmap](roadmap.md).
+> Note de recherche. Alimente la [constitution](../../constitutions/mission.md) (art. 7,
+> règles 5 et 7) et les [dossiers de décision](../decisions/README.md) 0004, 0009 et 0010.
 >
 > **Avertissement** : cette note est une analyse technique préparatoire, établie à partir de
 > sources publiques consultées en novembre 2026. Elle **doit être validée par un juriste**
@@ -40,7 +40,7 @@
 1. **Blockchain publique et IPFS** : le HMAC, les adresses et les attestations chiffrées
    sont répliqués dans le monde entier, ce qui revient de fait à un transfert hors CEDEAO.
    Arguments : aucune donnée en clair, attestations chiffrées, HMAC inexploitable sans le
-   pepper (arbitrage n°1).
+   pepper (décision [0001](../decisions/0001-index-imei-hmac.md)).
 2. **Droit à l'effacement face à l'immuabilité** :
    - effaçable : les données hors chaîne, et les attestations sur IPFS (désépinglage et
      destruction des clés de chiffrement, appelée *crypto-shredding*) ;
@@ -50,6 +50,27 @@
    - soit en CEDEAO, sans autorisation de transfert ;
    - soit chez un fournisseur cloud hors CEDEAO, avec autorisation de l'ARTCI, comme pour
      les précédents AWS.
+
+**Consentement et base légale**
+- Le consentement est une base légale possible, mais il **ne dispense pas** des autres
+  obligations : formalités ARTCI, correspondant, autorisation des transferts.
+- Il est **retirable à tout moment**, alors que les données inscrites sur la chaîne ne
+  peuvent pas être effacées. C'est une base fragile pour ces données. L'**exécution du
+  service demandé par l'utilisateur** est probablement plus solide, le consentement étant
+  réservé aux traitements facultatifs (par exemple le numéro de plainte). À trancher par le
+  juriste.
+- Il ne couvre que la personne qui le donne : le revendeur et l'acquéreur doivent aussi
+  être informés de ce qui les concerne.
+- Quelle que soit la base retenue, l'utilisateur est informé clairement de ce qui ne
+  pourra jamais être effacé.
+
+**Données de la preuve de concept**
+- La phase 1 n'utilise que des **données fictives** : IMEI générés avec un chiffre de
+  contrôle valide, factures et identités inventées, pepper de test. Aucune donnée n'étant
+  personnelle, la loi ne s'applique pas.
+- Les vrais IMEI de l'équipe ne sont pas utilisés, même avec son accord : un testnet est
+  public et permanent.
+- Cette règle est inscrite dans la constitution (art. 7, règle 7).
 
 ## 3. Facturation — facture normalisée électronique (FNE)
 
@@ -92,10 +113,9 @@ la DGI, en plus de chez le revendeur.
 - Il ne bloque rien sur le réseau, et ne doit pas le laisser croire à l'utilisateur.
 
 **Conséquences**
-- **Déclaration de vol** : le choix par défaut (déclaration immédiate par le détenteur)
-  est conservé. Le **numéro de plainte** devient un champ facultatif qui renforce le
-  statut affiché, par exemple « déclaré volé, plainte enregistrée ». Cela répond en partie
-  à la question ouverte du §9 de mission.md.
+- **Déclaration de vol** : la déclaration immédiate par le détenteur est conservée, et le
+  **numéro de plainte** devient un champ facultatif qui renforce le statut affiché (voir
+  décision [0010](../decisions/0010-regles-du-pilote.md)).
 - Le parcours de déclaration de vol renvoie la victime vers la plainte et le blocage
   opérateur.
 - **Piste de partenariat (phase 4)** : croiser la consultation de statut avec la liste
@@ -115,7 +135,7 @@ la DGI, en plus de chez le revendeur.
   monétaire, n'est ni vendu ni échangé par l'éditeur, et ne sert à aucun paiement.
 - L'éditeur n'est **pas dépositaire** des jetons : les comptes Safe sont détenus par les
   utilisateurs eux-mêmes. Il n'opère pas d'échange.
-- Les utilisateurs **ne détiennent ni n'achètent jamais** de crypto-actifs (arbitrage n°4).
+- Les utilisateurs **ne détiennent ni n'achètent jamais** de crypto-actifs (décision [0004](../decisions/0004-frais-sponsorises.md)).
 - **Seul l'éditeur** acquiert de l'ETH pour alimenter le paymaster. C'est son principal
   point d'exposition, à vérifier : réglementation des changes de l'UEMOA, traitement
   comptable et fiscal.
@@ -129,7 +149,7 @@ pendant **10 ans**. Cela fonde le scénario CU3 « sans propriétaire » : la r�
 judiciaire passe par le revendeur émetteur, désigné par le jeton. Durée et article exacts
 à confirmer par le juriste.
 
-## 7. Actions pour la phase 0
+## 7. Actions à mener
 
 - [ ] Faire valider cette note par un **juriste ivoirien** (données personnelles,
   crypto-actifs, statut de l'attestation).

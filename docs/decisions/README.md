@@ -1,0 +1,63 @@
+# Dossiers de décision (ADR)
+
+Chaque décision d'architecture ou de produit fait l'objet d'un dossier : contexte, options,
+décision, conséquences et sources. C'est ici que vivent le détail, les données datées et
+les choix encore révisables. La [constitution](../../constitutions/mission.md) ne retient
+que ce qui est accepté et durable.
+
+## Statuts
+
+| Statut | Signification |
+|---|---|
+| **Proposé** | Retenu pour avancer, révisable sans formalité. N'engage pas la constitution. |
+| **Accepté** | Tranché. S'il touche un principe ou une règle, la constitution est amendée dans le même commit. |
+| **Remplacé** | Rendu caduc par un dossier plus récent, indiqué dans l'en-tête. |
+| **Abandonné** | Écarté sans remplacement. |
+
+Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouveau dossier.
+
+## Index
+
+| N° | Décision | Statut |
+|---|---|---|
+| [0001](0001-index-imei-hmac.md) | Recherche de statut par IMEI : index HMAC à clé secrète | Accepté |
+| [0002](0002-detention-des-cles.md) | Détention des clés de chiffrement des attestations | Proposé |
+| [0003](0003-blockchain-arbitrum-one.md) | Blockchain : Arbitrum One, jetons ERC-721 | Accepté |
+| [0004](0004-frais-sponsorises.md) | Frais de transaction sponsorisés par l'éditeur | Accepté |
+| [0005](0005-contrat-du-registre.md) | Contrat du registre et évolutivité (proxy UUPS + timelock) | Proposé |
+| [0006](0006-attestation.md) | Attestation : SD-JWT, chiffrement multi-destinataires, IPFS | Proposé |
+| [0007](0007-portefeuille-safe-pimlico.md) | Portefeuille : compte Safe, Pimlico | Proposé |
+| [0008](0008-services-et-applications.md) | Services et applications : TypeScript, PostgreSQL, Flutter, Next.js | Proposé |
+| [0009](0009-rattachement-fne.md) | Le jeton se rattache à la FNE, il ne remplace pas la facture | Accepté |
+| [0010](0010-regles-du-pilote.md) | Règles du pilote : liste blanche des revendeurs, déclaration de vol | Proposé |
+
+## Questions ouvertes
+
+Elles n'ont pas encore de dossier. Chacune en recevra un quand elle sera instruite.
+
+- **Agrément des revendeurs** au-delà du pilote : qui autorise un revendeur à émettre ?
+- **Validation des déclarations de vol** (dépôt de plainte, PLCC) avant affichage.
+- **Accès au service de consultation** : public et anonyme avec limitation, ou réservé aux
+  comptes vérifiés ?
+- **Modèle économique** après la phase gratuite : abonnement revendeur ou prix par émission ?
+- **Rotation du pepper** compatible avec les HMAC inscrits sur la chaîne.
+- **Hébergement** des services centralisés : en CEDEAO, ou hors CEDEAO avec autorisation de
+  l'ARTCI (voir [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §2).
+- **Base légale du traitement** : exécution du service ou consentement (voir
+  [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §2).
+
+## Modèle
+
+```markdown
+# NNNN — Titre
+
+- **Statut** : Proposé | Accepté | Remplacé par NNNN | Abandonné
+- **Date** : AAAA-MM-JJ
+- **Constitution** : articles concernés, ou « aucun »
+
+## Contexte
+## Options
+## Décision
+## Conséquences (prix accepté, compensations)
+## Sources
+```
