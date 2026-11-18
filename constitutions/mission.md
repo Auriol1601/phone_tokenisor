@@ -112,9 +112,21 @@ Décisions acceptées qui engagent la constitution :
 | Jetons ERC-721 sur Arbitrum One | [0003](../docs/decisions/0003-blockchain-arbitrum-one.md) |
 | Frais sponsorisés par l'éditeur ; comptes intelligents protégés par passkey | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Rattachement de l'attestation à la FNE | [0009](../docs/decisions/0009-rattachement-fne.md) |
+| Une conversation, un sujet, une passation | [0011](../docs/decisions/0011-une-conversation-un-sujet.md) |
 
 ## Article 10 — Amendement
 
 - La constitution ne se modifie que par un **dossier de décision accepté** qui le demande,
   dans le même commit, préfixé `constitution:`.
 - Elle ne contient ni donnée datée, ni proposition, ni question ouverte.
+
+## Article 11 — Méthode de travail
+
+1. Chaque conversation de travail porte sur **un seul sujet**, annoncé dès le début.
+2. Elle se termine par un **prompt de passation** pour la conversation suivante, enregistré
+   dans [docs/sessions/](../docs/sessions/README.md) et commité.
+3. Toute décision prise en conversation est consignée dans un dossier de décision. Rien
+   d'important ne reste uniquement dans la conversation.
+4. Un sujet qui émerge hors du sujet courant est noté pour plus tard, pas traité.
+
+Décision : [0011](../docs/decisions/0011-une-conversation-un-sujet.md).

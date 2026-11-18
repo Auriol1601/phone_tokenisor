@@ -30,6 +30,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0008](0008-services-et-applications.md) | Services et applications : TypeScript, PostgreSQL, Flutter, Next.js | Proposé |
 | [0009](0009-rattachement-fne.md) | Le jeton se rattache à la FNE, il ne remplace pas la facture | Accepté |
 | [0010](0010-regles-du-pilote.md) | Règles du pilote : liste blanche des revendeurs, déclaration de vol | Proposé |
+| [0011](0011-une-conversation-un-sujet.md) | Méthode de travail : une conversation, un sujet, une passation | Accepté |
 
 ## Questions ouvertes
 

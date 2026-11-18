@@ -1,0 +1,44 @@
+# Journal des sessions
+
+Application de l'article 11 de la [constitution](../../constitutions/mission.md) : une
+conversation, un sujet, une passation.
+
+Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bilan et le
+**prompt de passation** à coller pour ouvrir la conversation suivante.
+
+## Sessions
+
+| Date | Sujet | Fichier |
+|---|---|---|
+| 2026-11-06 → 2026-11-18 | Cadrage : constitution, architecture C4, décisions fondatrices, cadre légal | [2026-11-18-cadrage.md](2026-11-18-cadrage.md) |
+
+## Modèle
+
+````markdown
+# AAAA-MM-JJ — Sujet
+
+## Bilan
+- Ce qui a été fait (avec commits).
+- Décisions prises (dossiers créés ou modifiés).
+- Sujets apparus et reportés.
+
+## Prompt de passation
+
+```text
+Sujet : <un seul sujet>
+
+Contexte : <où en est le projet, derniers commits>
+
+À lire d'abord : <fichiers>
+
+Contraintes : <articles de la constitution et décisions qui s'appliquent>
+
+Objectif et livrables : <ce qui doit exister à la fin>
+
+Points à trancher pendant la session : <questions>
+
+Hors sujet : <ce qu'on ne traite pas>
+
+Fin de session : bilan et prompt de passation dans docs/sessions/ (article 11).
+```
+````
