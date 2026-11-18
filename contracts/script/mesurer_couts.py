@@ -5,7 +5,8 @@ Usage (depuis contracts/) :
 
 Pour chaque transaction, lit le reçu sur le réseau de test et donne :
 - le gaz total facturé, décomposé en exécution L2 et part L1 (`gasUsedForL1`, données
-  publiées sur Ethereum, exprimées en unités de gaz L2) ;
+  publiées sur Ethereum, exprimées en unités de gaz L2). Sur Arbitrum Sepolia, le prix L1
+  est nul (novembre 2026) : la part L1 n'y est pas facturée, seule la projection la donne ;
 - le coût payé sur le testnet ;
 - une projection sur Arbitrum One : même gaz d'exécution, part L1 estimée par le
   NodeInterface d'Arbitrum One pour les mêmes données d'appel (`gasEstimateL1Component`,
@@ -24,6 +25,7 @@ import datetime
 import json
 import os
 import sys
+import time
 import urllib.request
 
 NODE_INTERFACE = "0x00000000000000000000000000000000000000c8"
@@ -38,11 +40,18 @@ ETIQUETTES = {
 }
 
 
-def rpc(url, methode, params):
+def rpc(url, methode, params, essais=5):
     corps = json.dumps({"jsonrpc": "2.0", "id": 1, "method": methode, "params": params}).encode()
     requete = urllib.request.Request(url, corps, {"Content-Type": "application/json", "User-Agent": "mesure-couts"})
-    with urllib.request.urlopen(requete, timeout=30) as reponse:
-        resultat = json.load(reponse)
+    for essai in range(essais):
+        try:
+            with urllib.request.urlopen(requete, timeout=30) as reponse:
+                resultat = json.load(reponse)
+            break
+        except OSError:
+            if essai == essais - 1:
+                raise
+            time.sleep(2 * (essai + 1))
     if "error" in resultat:
         raise RuntimeError(f"{methode} : {resultat['error']}")
     return resultat["result"]

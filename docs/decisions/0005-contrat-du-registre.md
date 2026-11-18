@@ -93,8 +93,60 @@ dossier.
   tant que ce dossier n'est pas accepté.
 
 **Coût mesuré (gaz d'exécution L2, tests Foundry)** : émission ≈ 210 000, transfert
-≈ 43 000, changement de statut ≈ 10 000, destruction ≈ 49 000. Le coût réel en dollars
-(qui inclut la publication des données sur Ethereum) reste à mesurer sur Arbitrum Sepolia.
+≈ 43 000, changement de statut ≈ 10 000, destruction ≈ 49 000. Coût réel : voir
+ci-dessous.
+
+## Déploiement sur Arbitrum Sepolia (2026-11-18)
+
+**Adresses** : registre (proxy) `0x43bb930C544036027269B5Fb706b0088389D3524`,
+implémentation `0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28`, code vérifié sur Arbiscan
+et Sourcify. Consignées dans
+[contracts/deployments/](../../contracts/deployments/README.md).
+
+**Choix du testnet**
+- Adresses déployées : **un fichier JSON par réseau**, `contracts/deployments/<chainId>.json`,
+  écrit par le script de déploiement et lisible par les futurs services et l'indexeur.
+- Rôles : **une seule adresse de testnet** détient `DEFAULT_ADMIN_ROLE`,
+  `GESTIONNAIRE_REVENDEURS` et `METTEUR_A_JOUR`. Les acteurs du scénario (revendeur,
+  propriétaires) sont des **comptes jetables** créés à chaque exécution. La séparation
+  des rôles relève du déploiement réel (timelock et multisignature).
+- Clés : keystore chiffré de Foundry, mot de passe dans un fichier hors dépôt.
+- Le script de déploiement **refuse de s'exécuter sans `--sender`**. Raison : un premier
+  déploiement a attribué les rôles à l'expéditeur fictif de Foundry, une adresse que
+  personne ne contrôle ; sur Arbitrum One, l'erreur aurait rendu le contrat
+  inadministrable et non évolutif. Ce proxy (`0x8C6A…13FA`) est abandonné.
+
+**Scénario de bout en bout** ([Scenario.s.sol](../../contracts/script/Scenario.s.sol)) :
+autorisation d'un revendeur → émission → transfert → vol → retour actif → destruction →
+révocation, IMEI fictif, passé sur Arbitrum Sepolia. La preuve de possession et la
+consultation par IMEI, également exigées au jalon 1 → 2, ne sont pas couvertes : elles
+dépendent de l'attestation (0006) et du service de consultation (0008).
+
+**Coût réel** (mesure du 2026-11-18 16:15 UTC, [mesurer_couts.py](../../contracts/script/mesurer_couts.py)) :
+gaz lu dans les reçus d'Arbitrum Sepolia, projeté sur Arbitrum One au prix de base du
+moment (0,020 gwei) avec la part L1 estimée par le NodeInterface d'Arbitrum One ;
+ETH = 1 762 $.
+
+| Opération | Gaz total | dont part L1 sur One | Coût sur One | Pour 10 000 |
+|---|--:|--:|--:|--:|
+| Émission | 237 988 + 2 856 | 2 856 | 0,0085 $ | 85 $ |
+| Transfert | 64 748 + 2 037 | 2 037 | 0,0024 $ | 24 $ |
+| Changement de statut (vol, retour actif) | 36 238 + 1 770 | 1 770 | 0,0013 $ | 13 $ |
+| Destruction | 59 897 + 1 495 | 1 495 | 0,0022 $ | 22 $ |
+| Autorisation d'un revendeur | 79 348 + 2 307 | 2 307 | 0,0029 $ | — |
+| Révocation d'un revendeur | 34 622 + 1 493 | 1 493 | 0,0013 $ | — |
+| Déploiement (implémentation + proxy) | 2 804 667 + 61 646 | 61 646 | 0,10 $ | — |
+
+Lecture :
+- Le coût est dominé par l'**exécution L2** ; la part L1 représente 1 à 5 % (elle était
+  environ trois fois plus élevée le matin du même jour, sans changer l'ordre de
+  grandeur).
+- Sur Arbitrum Sepolia, le prix L1 est nul : le testnet ne facture pas la part L1, seule
+  la projection sur Arbitrum One la donne.
+- Limites : transactions envoyées par des comptes classiques. Le passage par un compte
+  ERC-4337 et un paymaster (décision 0004) ajoutera un surcoût par opération, à mesurer
+  avec le paymaster. Le coût varie avec le prix de base d'Arbitrum One (congestion) et
+  le cours de l'ETH.
 
 **Données de test** : IMEI fictifs préfixés `00` (identifiant d'organisme réservé aux IMEI
 de test, à confirmer auprès de la GSMA), chiffre de Luhn valide, pepper de test public.

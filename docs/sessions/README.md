@@ -12,6 +12,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 |---|---|---|
 | 2026-11-06 → 2026-11-18 | Cadrage : constitution, architecture C4, décisions fondatrices, cadre légal | [2026-11-18-cadrage.md](2026-11-18-cadrage.md) |
 | 2026-11-18 | Contrat du registre des jetons (phase 1) | [2026-11-18-contrat-registre.md](2026-11-18-contrat-registre.md) |
+| 2026-11-18 | Déploiement du registre sur Arbitrum Sepolia et coût réel (phase 1) | [2026-11-18-deploiement-sepolia.md](2026-11-18-deploiement-sepolia.md) |
 
 ## Modèle
 

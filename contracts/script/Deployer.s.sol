@@ -22,6 +22,10 @@ contract Deployer is Script {
 
         vm.startBroadcast();
         address deployeur = msg.sender;
+        // Sans `--sender`, `msg.sender` vaut l'expéditeur fictif de Foundry même quand la
+        // transaction est signée par `--account` : les rôles iraient à une adresse que
+        // personne ne contrôle (erreur commise lors du premier déploiement sur Sepolia).
+        require(deployeur != DEFAULT_SENDER, "Indiquer --sender <adresse du compte>");
         address administrateur = vm.envOr("ADMINISTRATEUR", deployeur);
         address gestionnaire = vm.envOr("GESTIONNAIRE_REVENDEURS", deployeur);
         address metteurAJour = vm.envOr("METTEUR_A_JOUR", deployeur);

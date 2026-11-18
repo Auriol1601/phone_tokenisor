@@ -32,9 +32,12 @@ crypto-actifs.
 ## Conséquences
 
 **Prix accepté**
-- Un **coût réel pour l'éditeur**, faible et prévisible. Ordre de grandeur estimé en
-  novembre 2026 : quelques dizaines à quelques centaines de dollars pour 10 000
-  opérations. À remplacer par la mesure du jalon 1.
+- Un **coût réel pour l'éditeur**, faible et prévisible. Mesure du 2026-11-18 (registre
+  sur Arbitrum Sepolia, projection sur Arbitrum One, hors surcoût ERC-4337) : environ
+  **0,0085 $ par émission**, 0,0024 $ par transfert, 0,0013 $ par déclaration de vol,
+  soit environ 85 $ pour 10 000 émissions. Détail dans
+  [0005](0005-contrat-du-registre.md#déploiement-sur-arbitrum-sepolia-2026-11-18). Le
+  surcoût du compte intelligent et du paymaster reste à mesurer.
 - Un **nouveau point de centralisation** : le paymaster.
 - L'éditeur doit acquérir de l'ETH : point à valider juridiquement dans l'UEMOA (voir
   [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §5).

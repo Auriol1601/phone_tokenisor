@@ -1,0 +1,26 @@
+# Déploiements
+
+Un fichier par réseau, nommé d'après son identifiant de chaîne, écrit par
+[script/Deployer.s.sol](../script/Deployer.s.sol) lors d'une diffusion réelle. Les
+transactions détaillées sont dans `broadcast/Deployer.s.sol/<chainId>/`.
+
+| Réseau | chainId | Registre (proxy) | Implémentation | Fichier |
+|---|---|---|---|---|
+| Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code) | [421614.json](421614.json) |
+
+Rôles sur Arbitrum Sepolia : `DEFAULT_ADMIN_ROLE`, `GESTIONNAIRE_REVENDEURS` et
+`METTEUR_A_JOUR` sont détenus par une seule adresse de testnet,
+`0x267341DB1EE209465dC285e894a13BF847274391` (keystore Foundry `phonetok-sepolia`, hors
+dépôt). Code vérifié sur Arbiscan et Sourcify.
+
+## Déploiement abandonné
+
+Proxy `0x8C6A8034F1AfcC362173dDbac0919d4bCE7B13FA` (implémentation
+`0xb69DA7338b9e18d97CF481Dcb68F343162c4730b`), Arbitrum Sepolia, 2026-11-18 : déployé
+sans `--sender`, ses rôles ont été attribués à l'expéditeur fictif de Foundry
+(`0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38`), que personne ne contrôle. Inutilisable,
+à ignorer. Le script refuse désormais ce cas. Trace : `broadcast/Deployer.s.sol/421614/run-1795018175841.json`.
+
+**Attention** : le fichier `<chainId>.json` est écrit pendant l'exécution du script,
+avant l'envoi des transactions. Ne le commiter qu'après le message
+`ONCHAIN EXECUTION COMPLETE & SUCCESSFUL`.
