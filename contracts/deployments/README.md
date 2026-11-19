@@ -19,6 +19,12 @@ Les contrats Safe (compte, module 4337, passkey) ne sont pas déployés par le p
 existent déjà, aux mêmes adresses sur toutes les chaînes. Voir
 [test/utils/CompteSafePasskey.sol](../test/utils/CompteSafePasskey.sol).
 
+**Preuve de possession** ([script/PreuvePossession.s.sol](../script/PreuvePossession.s.sol),
+décision 0012) : [preuve-possession-421614.json](preuve-possession-421614.json), vecteur
+public — jeton n° 4 détenu par le compte Safe `0x668ff11cA68a180C24ed46c826623Ef0956696C9`,
+défi EIP-712 et signature ERC-1271 de sa passkey simulée (non conservée), plus une signature
+d'une autre passkey qui doit être refusée. Vérification : `sh script/verifier_preuve.sh`.
+
 Rôles sur Arbitrum Sepolia : `DEFAULT_ADMIN_ROLE`, `GESTIONNAIRE_REVENDEURS` et
 `METTEUR_A_JOUR` sont détenus par une seule adresse de testnet,
 `0x267341DB1EE209465dC285e894a13BF847274391` (keystore Foundry `phonetok-sepolia`, hors

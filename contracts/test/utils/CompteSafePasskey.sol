@@ -115,8 +115,16 @@ library CompteSafePasskey {
         );
         // MultiSend : opération (1 = appel délégué) ‖ cible ‖ valeur ‖ longueur ‖ données.
         bytes memory transactions = abi.encodePacked(
-            uint8(1), SAFE_MODULE_SETUP_030, uint256(0), activerModule.length, activerModule,
-            uint8(1), WEBAUTHN_SHARED_SIGNER_021, uint256(0), configurerPasskey.length, configurerPasskey
+            uint8(1),
+            SAFE_MODULE_SETUP_030,
+            uint256(0),
+            activerModule.length,
+            activerModule,
+            uint8(1),
+            WEBAUTHN_SHARED_SIGNER_021,
+            uint256(0),
+            configurerPasskey.length,
+            configurerPasskey
         );
         address[] memory proprietaires = new address[](1);
         proprietaires[0] = WEBAUTHN_SHARED_SIGNER_021;
@@ -191,17 +199,55 @@ library CompteSafePasskey {
         // Le module lit validAfter et validUntil dans les 12 premiers octets de la signature.
         op.signature = new bytes(12);
         bytes32 defi = ISafe4337Module(SAFE_4337_MODULE_030).getOperationHash(op);
-        bytes memory assertion = signatureWebAuthn(defi, p);
-        // Signature de contrat Safe (v = 0) : r = signataire, s = position des données.
-        bytes memory signatureSafe = abi.encodePacked(
-            bytes32(uint256(uint160(WEBAUTHN_SHARED_SIGNER_021))),
-            uint256(65),
-            uint8(0),
-            assertion.length,
-            assertion
-        );
         // validAfter = validUntil = 0 : sans limite de validité.
-        return abi.encodePacked(uint48(0), uint48(0), signatureSafe);
+        return abi.encodePacked(uint48(0), uint48(0), signatureContrat(signatureWebAuthn(defi, p)));
+    }
+
+    // --- Messages hors chaîne (ERC-1271) ---
+
+    /// @dev Types EIP-712 du Safe v1.4.1 et de son gestionnaire de repli.
+    bytes32 internal constant TYPE_DOMAINE_SAFE = keccak256("EIP712Domain(uint256 chainId,address verifyingContract)");
+    bytes32 internal constant TYPE_SAFE_MESSAGE = keccak256("SafeMessage(bytes message)");
+
+    /// @notice Condensat que signe réellement la passkey quand le compte signe `condensat`.
+    /// @dev `isValidSignature(bytes32,bytes)` du Safe passe par son gestionnaire de repli
+    ///      (le module 4337, qui hérite du `CompatibilityFallbackHandler`) : celui-ci
+    ///      enveloppe `condensat` dans un message EIP-712 `SafeMessage` dont le domaine est
+    ///      **le compte et la chaîne**. Une signature d'un compte ne vaut donc pour aucun autre
+    ///      compte, même protégé par la même passkey. Calculé localement : utilisable avant
+    ///      le déploiement du compte (ERC-6492).
+    function messageSafe(bytes32 condensat, address compte) internal view returns (bytes32) {
+        bytes32 domaine = keccak256(abi.encode(TYPE_DOMAINE_SAFE, block.chainid, compte));
+        bytes32 structure = keccak256(abi.encode(TYPE_SAFE_MESSAGE, keccak256(abi.encode(condensat))));
+        return keccak256(abi.encodePacked(bytes1(0x19), bytes1(0x01), domaine, structure));
+    }
+
+    /// @notice Signature ERC-1271 du compte sur `condensat`, produite par la passkey.
+    function signerMessage(bytes32 condensat, address compte, Passkey memory p) internal view returns (bytes memory) {
+        return signatureContrat(signatureWebAuthn(messageSafe(condensat, compte), p));
+    }
+
+    /// @dev Suffixe ERC-6492 : signature d'un compte pas encore déployé.
+    bytes32 internal constant SUFFIXE_ERC6492 = 0x6492649264926492649264926492649264926492649264926492649264926492;
+
+    /// @notice Enveloppe ERC-6492 : fabrique et données de déploiement du compte, puis la
+    ///         signature. Le vérificateur simule le déploiement avant `isValidSignature`.
+    function envelopperErc6492(Passkey memory p, uint256 sel, bytes memory signature)
+        internal
+        pure
+        returns (bytes memory)
+    {
+        bytes memory deploiement =
+            abi.encodeCall(ISafeProxyFactory.createProxyWithNonce, (SAFE_L2_141, initialiseur(p), sel));
+        return abi.encodePacked(abi.encode(SAFE_PROXY_FACTORY_141, deploiement, signature), SUFFIXE_ERC6492);
+    }
+
+    /// @notice Signature de contrat Safe (v = 0) : r = signataire, s = position des données,
+    ///         puis longueur et assertion WebAuthn.
+    function signatureContrat(bytes memory assertion) internal pure returns (bytes memory) {
+        return abi.encodePacked(
+            bytes32(uint256(uint160(WEBAUTHN_SHARED_SIGNER_021))), uint256(65), uint8(0), assertion.length, assertion
+        );
     }
 
     /// @notice Assertion WebAuthn simulée sur `defi`, encodée pour la bibliothèque WebAuthn de Safe.

@@ -11,9 +11,12 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 | [script/DeployerPaymaster.s.sol](script/DeployerPaymaster.s.sol) | Déploiement et alimentation du paymaster (testnet uniquement) |
 | [script/Scenario.s.sol](script/Scenario.s.sol) | Scénario de bout en bout sur un registre déployé (IMEI fictif) |
 | [script/ScenarioCompte.s.sol](script/ScenarioCompte.s.sol) | Même scénario avec des comptes Safe protégés par passkey : sponsorisé, puis mode de repli |
+| [script/PreuvePossession.s.sol](script/PreuvePossession.s.sol) | Preuve de possession (CU1) sur le testnet : jeton émis vers un compte Safe, défi signé par la passkey, vecteur public |
+| [script/verifier_preuve.sh](script/verifier_preuve.sh) | Vérification d'une preuve par un tiers, avec `cast` et un nœud public seulement (décision 0012) |
 | [script/mesurer_couts.py](script/mesurer_couts.py) | Coût réel par transaction (gaz L2, part L1, projection Arbitrum One, dollars) |
 | [test/utils/ImeiFictif.sol](test/utils/ImeiFictif.sol) | Générateur d'IMEI fictifs (préfixe `00`, Luhn) et HMAC de test |
 | [test/utils/CompteSafePasskey.sol](test/utils/CompteSafePasskey.sol) | Compte Safe + passkey simulée : adresse, `initCode`, opérations ERC-4337, signature WebAuthn |
+| [test/utils/PreuvePossession.sol](test/utils/PreuvePossession.sol) | Défi EIP-712 et vérification de référence (ownerOf, ERC-1271, ERC-6492, statut) |
 | [test/](test/) | Tests unitaires, fuzzing, invariants, mise à jour UUPS |
 
 **Données fictives uniquement** (constitution, art. 7 règle 7) : le pepper de
@@ -126,6 +129,21 @@ payeur.
 **Limites de gaz** : la simulation de `forge script` sous-estime le gaz d'exécution (tout
 s'y enchaîne dans un seul contexte). Les limites de `ScenarioCompte` viennent de
 `cast estimate` sur la chaîne ; à revoir si le registre change.
+
+### 5. Preuve de possession (décision 0012)
+
+```sh
+forge script script/PreuvePossession.s.sol --rpc-url arbitrum_sepolia --account phonetok-sepolia --sender <adresse du compte> --broadcast --slow
+sh script/verifier_preuve.sh deployments/preuve-possession-421614.json
+```
+
+Le script émet un jeton vers un compte Safe protégé par une passkey simulée, déploie le
+compte par la fabrique Safe, puis écrit un défi signé dans
+`deployments/preuve-possession-<chainId>.json` (données publiques, aucune clé).
+`verifier_preuve.sh` fait ce que ferait n'importe quel tiers : il recalcule le condensat
+EIP-712 avec `cast`, puis lit `ownerOf`, le statut et `isValidSignature` (ERC-1271) par
+`eth_call`. Passé l'échéance du défi, il le signale ; la signature reste vérifiable tant
+que le compte détient le jeton.
 
 ## Déploiements
 
