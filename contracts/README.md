@@ -6,10 +6,14 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 | Fichier | Rôle |
 |---|---|
 | [src/RegistreJetons.sol](src/RegistreJetons.sol) | Registre ERC-721 + AccessControl, proxy UUPS |
+| [src/PaymasterRegistre.sol](src/PaymasterRegistre.sol) | Paymaster ERC-4337 de l'éditeur, limité au registre, sponsoring signé (décision 0007) |
 | [script/Deployer.s.sol](script/Deployer.s.sol) | Déploiement (testnet uniquement), consigne les adresses dans `deployments/` |
+| [script/DeployerPaymaster.s.sol](script/DeployerPaymaster.s.sol) | Déploiement et alimentation du paymaster (testnet uniquement) |
 | [script/Scenario.s.sol](script/Scenario.s.sol) | Scénario de bout en bout sur un registre déployé (IMEI fictif) |
+| [script/ScenarioCompte.s.sol](script/ScenarioCompte.s.sol) | Même scénario avec des comptes Safe protégés par passkey : sponsorisé, puis mode de repli |
 | [script/mesurer_couts.py](script/mesurer_couts.py) | Coût réel par transaction (gaz L2, part L1, projection Arbitrum One, dollars) |
 | [test/utils/ImeiFictif.sol](test/utils/ImeiFictif.sol) | Générateur d'IMEI fictifs (préfixe `00`, Luhn) et HMAC de test |
+| [test/utils/CompteSafePasskey.sol](test/utils/CompteSafePasskey.sol) | Compte Safe + passkey simulée : adresse, `initCode`, opérations ERC-4337, signature WebAuthn |
 | [test/](test/) | Tests unitaires, fuzzing, invariants, mise à jour UUPS |
 
 **Données fictives uniquement** (constitution, art. 7 règle 7) : le pepper de
@@ -26,6 +30,10 @@ forge build
 forge test                # tests unitaires, fuzzing (1000 essais), invariants
 forge test --gas-report   # coût en gaz par fonction
 ```
+
+Les tests de [CompteSafePasskey.t.sol](test/CompteSafePasskey.t.sol) s'exécutent sur une
+copie d'Arbitrum Sepolia (vrais contrats Safe et point d'entrée) ; ils sont ignorés si
+`ARBITRUM_SEPOLIA_RPC_URL` n'est pas défini.
 
 ## Déploiement sur Arbitrum Sepolia
 
@@ -92,7 +100,35 @@ fictif. `--slow` est obligatoire : chaque transaction doit être minée avant la
 Arbitrum One (part L1 estimée en lecture seule par le NodeInterface d'Arbitrum One, au
 prix courant). Cours de l'ETH : CoinGecko, ou variable `PRIX_ETH_USD`.
 
+### 4. Comptes intelligents et paymaster (décision 0007)
+
+```sh
+forge script script/DeployerPaymaster.s.sol --rpc-url arbitrum_sepolia --account phonetok-sepolia --sender <adresse du compte> --broadcast --slow --verify
+forge script script/ScenarioCompte.s.sol --rpc-url arbitrum_sepolia --account phonetok-sepolia --sender <adresse du compte> --broadcast --slow
+python -I script/mesurer_couts.py broadcast/ScenarioCompte.s.sol/421614/run-latest.json
+```
+
+`DeployerPaymaster` déploie le paymaster pour le registre de `deployments/<chainId>.json`,
+l'alimente (`DEPOT`, défaut 0,003 ETH) et y ajoute son adresse. Le signataire du
+sponsoring est par défaut l'adresse qui déploie (`SIGNATAIRE_SPONSOR` sinon).
+
+`ScenarioCompte` émet un jeton vers un compte Safe A pas encore déployé. A, sans ETH,
+déclare le vol, revient à « actif » et cède le jeton à B, tout cela payé par le paymaster ;
+B, sans paymaster, paie lui-même (mode de repli) ; A détruit enfin le jeton. L'adresse qui
+diffuse sert de **bundler** (elle appelle `EntryPoint.handleOps`) et de **service de
+sponsoring** (elle doit être le signataire du paymaster). Les passkeys sont simulées par
+des clés P-256 jetables.
+
+`mesurer_couts.py` décode chaque `handleOps`, vérifie le succès de l'opération
+(`UserOperationEvent` : un échec n'annule pas la transaction) et donne le gaz facturé au
+payeur.
+
+**Limites de gaz** : la simulation de `forge script` sous-estime le gaz d'exécution (tout
+s'y enchaîne dans un seul contexte). Les limites de `ScenarioCompte` viennent de
+`cast estimate` sur la chaîne ; à revoir si le registre change.
+
 ## Déploiements
 
 Voir [deployments/](deployments/README.md). Arbitrum Sepolia : registre
-`0x43bb930C544036027269B5Fb706b0088389D3524`.
+`0x43bb930C544036027269B5Fb706b0088389D3524`, paymaster
+`0xFFE024B2823915B163f141e2EE8114E61C426085`.

@@ -13,6 +13,11 @@ Pour chaque transaction, lit le reçu sur le réseau de test et donne :
   appel en lecture seule, rien n'est déployé), au prix de base courant d'Arbitrum One ;
 - l'équivalent en dollars au cours de l'ETH du moment.
 
+Opérations des comptes intelligents (ERC-4337) : une transaction `handleOps` du point
+d'entrée v0.7 est décodée (opération du registre, déploiement du compte, paymaster ou non)
+et son événement `UserOperationEvent` est lu : succès de l'opération (un échec n'annule pas
+la transaction) et gaz facturé au payeur (paymaster ou compte).
+
 Variables d'environnement :
 - ARBITRUM_SEPOLIA_RPC_URL : RPC du réseau de test (obligatoire) ;
 - ARBITRUM_ONE_RPC_URL : RPC d'Arbitrum One (défaut : RPC public) ;
@@ -31,6 +36,14 @@ import urllib.request
 NODE_INTERFACE = "0x00000000000000000000000000000000000000c8"
 SELECTEUR_L1 = "77d488a2"  # gasEstimateL1Component(address,bool,bytes)
 STATUTS = {0: "actif", 1: "volé", 2: "perdu"}
+HANDLE_OPS = "765e827f"  # handleOps((address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address)
+USER_OPERATION_EVENT = "0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f"
+FONCTIONS_REGISTRE = {
+    "9c7aa49e": "Statut",
+    "23b872dd": "Transfert",
+    "26d417ee": "Destruction",
+    "903436e0": "Émission",
+}
 ETIQUETTES = {
     "autoriserRevendeur(address,bytes)": "Autorisation d'un revendeur",
     "emettre(address,bytes32,string)": "Émission",
@@ -87,7 +100,55 @@ def estimation_l1_one(url_one, destination, creation, donnees):
     return int(retour[0:64], 16), int(retour[64:128], 16)
 
 
+def _mot(octets, position):
+    return int.from_bytes(octets[position:position + 32], "big")
+
+
+def _octets_dynamiques(octets, base, champ):
+    debut = base + _mot(octets, base + champ)
+    longueur = _mot(octets, debut)
+    return octets[debut + 32:debut + 32 + longueur]
+
+
+def decoder_handle_ops(donnees):
+    """Première opération d'un appel `handleOps` : expéditeur, déploiement, paymaster, appel."""
+    octets = bytes.fromhex(donnees[10:])
+    tableau = _mot(octets, 0)
+    base = tableau + 32 + _mot(octets, tableau + 32)
+    init_code = _octets_dynamiques(octets, base, 2 * 32)
+    call_data = _octets_dynamiques(octets, base, 3 * 32)
+    paymaster = _octets_dynamiques(octets, base, 7 * 32)
+    signature = _octets_dynamiques(octets, base, 8 * 32)
+    # callData = executeUserOp(to, value, data, operation) du module Safe 4337.
+    appel = call_data[4:]
+    interne = _octets_dynamiques(appel, 0, 2 * 32)
+    selecteur = interne[:4].hex()
+    operation = FONCTIONS_REGISTRE.get(selecteur, selecteur)
+    if operation == "Statut":
+        nouveau = _mot(interne, 4 + 32)
+        operation = f"Statut → {STATUTS.get(nouveau, nouveau)}"
+    return {
+        "nombre": _mot(octets, tableau), "operation": operation, "deploiement": len(init_code) > 0,
+        "sponsorise": len(paymaster) > 0, "octets_signature": len(signature),
+    }
+
+
+def evenement_user_op(recu):
+    for journal in recu["logs"]:
+        if journal["topics"] and journal["topics"][0] == USER_OPERATION_EVENT:
+            donnees = bytes.fromhex(journal["data"][2:])
+            return {"succes": _mot(donnees, 32) == 1, "cout": _mot(donnees, 64), "gaz": _mot(donnees, 96)}
+    return None
+
+
 def etiquette(tx):
+    donnees = tx["transaction"].get("input") or "0x"
+    if donnees[2:10] == HANDLE_OPS:
+        op = decoder_handle_ops(donnees)
+        libelle = f"Compte 4337 : {op['operation']}"
+        if op["deploiement"]:
+            libelle += " + déploiement du compte"
+        return libelle + (" (sponsorisé)" if op["sponsorise"] else " (payé par le compte)")
     fonction = tx.get("function")
     if tx.get("transactionType") == "CREATE":
         return f"Déploiement {tx.get('contractName')}"
@@ -121,10 +182,15 @@ def main():
         creation = tx.get("transactionType") == "CREATE"
         gaz_l1_one, base_one = estimation_l1_one(url_one, tx["transaction"].get("to"), creation, donnees)
         cout_one = (gaz - gaz_l1 + gaz_l1_one) * base_one
+        user_op = None
+        if donnees[2:10] == HANDLE_OPS:
+            user_op = evenement_user_op(recu)
+            if user_op is None or not user_op["succes"]:
+                sys.exit(f"Opération ERC-4337 absente ou échouée : {tx['hash']}")
         lignes.append({
             "operation": etiquette(tx), "hash": tx["hash"], "gaz": gaz, "gaz_l1": gaz_l1,
             "cout_test": gaz * prix_gaz, "gaz_l1_one": gaz_l1_one, "base_one": base_one,
-            "cout_one": cout_one,
+            "cout_one": cout_one, "user_op": user_op,
         })
 
     maintenant = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -137,6 +203,15 @@ def main():
         print(f"| {l['operation']} | {l['gaz']:,} | {l['gaz'] - l['gaz_l1']:,} | {l['gaz_l1']:,} "
               f"| {l['cout_test'] / 1e18:.9f} | {l['gaz_l1_one']:,} | {l['cout_one'] / 1e18:.9f} "
               f"| {l['cout_one'] / 1e18 * prix:.5f} |")
+    operations = [l for l in lignes if l["user_op"]]
+    if operations:
+        print("\nOpérations ERC-4337 : gaz que le point d'entrée facture au payeur (paymaster ou "
+              "compte), préVérification et pénalité de gaz réservé incluses.\n")
+        print("| Opération | Gaz de la transaction | Gaz facturé au payeur | Payé sur le testnet (ETH) |")
+        print("|---|--:|--:|--:|")
+        for l in operations:
+            print(f"| {l['operation']} | {l['gaz']:,} | {l['user_op']['gaz']:,} "
+                  f"| {l['user_op']['cout'] / 1e18:.9f} |")
     print("\nTransactions :")
     for l in lignes:
         print(f"- {l['operation']} : {l['hash']}")

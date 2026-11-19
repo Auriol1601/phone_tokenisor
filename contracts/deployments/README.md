@@ -8,6 +8,17 @@ transactions détaillées sont dans `broadcast/Deployer.s.sol/<chainId>/`.
 |---|---|---|---|---|
 | Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code) | [421614.json](421614.json) |
 
+**Paymaster** ([script/DeployerPaymaster.s.sol](../script/DeployerPaymaster.s.sol), décision
+0007) : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085#code)
+sur Arbitrum Sepolia, pour le point d'entrée v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
+Signataire du sponsoring et propriétaire : l'adresse de testnet ci-dessous. Code vérifié
+sur Arbiscan et Sourcify. Clés `paymaster`, `paymasterSignataire` et `entryPoint` du
+fichier JSON.
+
+Les contrats Safe (compte, module 4337, passkey) ne sont pas déployés par le projet : ils
+existent déjà, aux mêmes adresses sur toutes les chaînes. Voir
+[test/utils/CompteSafePasskey.sol](../test/utils/CompteSafePasskey.sol).
+
 Rôles sur Arbitrum Sepolia : `DEFAULT_ADMIN_ROLE`, `GESTIONNAIRE_REVENDEURS` et
 `METTEUR_A_JOUR` sont détenus par une seule adresse de testnet,
 `0x267341DB1EE209465dC285e894a13BF847274391` (keystore Foundry `phonetok-sepolia`, hors
