@@ -14,6 +14,7 @@
 | Paiement des frais | **Paymaster ERC-4337** alimenté par l'éditeur | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Implémentation du compte | **Safe** avec module **4337** et signataire **passkey** Safe (contrats audités, sans contrat de compte propre) | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
 | Paymaster et bundler | **Paymaster propre** limité au registre, sponsoring signé par l'éditeur ; **tout bundler ERC-4337** | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
+| Preuve de possession (CU1) | Défi **EIP-712** signé par le compte détenteur, vérifié hors chaîne par **ERC-1271** (**ERC-6492** si le compte n'est pas déployé) | [0012](../docs/decisions/0012-preuve-de-possession.md) |
 | Stockage des attestations | **IPFS**, attestations chiffrées | Art. 3 |
 | Index de recherche par IMEI | **HMAC** avec clé secrète **non exportable** (KMS ou HSM) | [0001](../docs/decisions/0001-index-imei-hmac.md) |
 

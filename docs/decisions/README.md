@@ -31,6 +31,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0009](0009-rattachement-fne.md) | Le jeton se rattache à la FNE, il ne remplace pas la facture | Accepté |
 | [0010](0010-regles-du-pilote.md) | Règles du pilote : liste blanche des revendeurs, déclaration de vol | Proposé |
 | [0011](0011-une-conversation-un-sujet.md) | Méthode de travail : une conversation, un sujet, une passation | Accepté |
+| [0012](0012-preuve-de-possession.md) | Preuve de possession : défi EIP-712 signé par le compte, vérifié par ERC-1271 | Accepté |
 
 ## Questions ouvertes
 

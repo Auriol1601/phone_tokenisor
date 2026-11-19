@@ -16,6 +16,9 @@ la divulgation sélective (CU1, CU3) sans que le système puisse la lire.
   numéro de série, identité, référence FNE ou RNE) est divulgable séparément.
 - Le propriétaire révèle uniquement les champs choisis. Le vérificateur contrôle la
   signature du revendeur sur ces champs.
+- Liaison au détenteur : pas de *key binding JWT* ; le condensat de la présentation figure
+  dans le champ `divulgation` du défi de preuve de possession, signé par le compte détenteur
+  ([0012](0012-preuve-de-possession.md)). Calcul exact du condensat : à fixer.
 - Standard IETF, compatible avec l'écosystème des identités numériques.
 - Clé de signature du revendeur : clé ES256 **non extractible** générée par WebCrypto sur
   son poste ; clé publique enregistrée avec le rôle `REVENDEUR` (voir
