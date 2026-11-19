@@ -186,7 +186,7 @@
           "tags" : "Relationship"
         } ],
         "tags" : "Element,Container,Proposition",
-        "technology" : "Flutter, compte Safe ERC-4337, Pimlico (proposé)"
+        "technology" : "Flutter (proposé), compte Safe ERC-4337 protégé par passkey"
       }, {
         "description" : "Interface serveur du système utilisée par les applications. Le périmètre exact de ses responsabilités reste à définir. Elle ne peut jamais déchiffrer seule les attestations. Indexe les événements du contrat et applique les règles de sponsoring du paymaster.",
         "documentation" : { },

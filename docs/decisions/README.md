@@ -26,7 +26,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0004](0004-frais-sponsorises.md) | Frais de transaction sponsorisés par l'éditeur | Accepté |
 | [0005](0005-contrat-du-registre.md) | Contrat du registre et évolutivité (proxy UUPS + timelock) | Proposé |
 | [0006](0006-attestation.md) | Attestation : SD-JWT, chiffrement multi-destinataires, IPFS | Proposé |
-| [0007](0007-portefeuille-safe-pimlico.md) | Portefeuille : compte Safe, Pimlico | Proposé |
+| [0007](0007-portefeuille-safe-pimlico.md) | Portefeuille : compte Safe protégé par passkey, paymaster propre, tout bundler ERC-4337 | Accepté |
 | [0008](0008-services-et-applications.md) | Services et applications : TypeScript, PostgreSQL, Flutter, Next.js | Proposé |
 | [0009](0009-rattachement-fne.md) | Le jeton se rattache à la FNE, il ne remplace pas la facture | Accepté |
 | [0010](0010-regles-du-pilote.md) | Règles du pilote : liste blanche des revendeurs, déclaration de vol | Proposé |

@@ -1,7 +1,7 @@
 # Pile technologique
 
 > Fait partie de la constitution ([mission.md](mission.md)). Ne contient que les choix
-> **acceptés**. Les choix proposés (SD-JWT, Safe, Pimlico, TypeScript, PostgreSQL,
+> **acceptés**. Les choix proposés (SD-JWT, TypeScript, PostgreSQL,
 > Flutter, Next.js…) sont dans les [dossiers de décision](../docs/decisions/README.md) et
 > n'entrent ici qu'une fois acceptés.
 
@@ -12,6 +12,8 @@
 | Registre des jetons | Blockchain **Arbitrum One**, standard **ERC-721** | [0003](../docs/decisions/0003-blockchain-arbitrum-one.md) |
 | Comptes des utilisateurs | **Abstraction de compte ERC-4337**, signature par **passkey** | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Paiement des frais | **Paymaster ERC-4337** alimenté par l'éditeur | [0004](../docs/decisions/0004-frais-sponsorises.md) |
+| Implémentation du compte | **Safe** avec module **4337** et signataire **passkey** Safe (contrats audités, sans contrat de compte propre) | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
+| Paymaster et bundler | **Paymaster propre** limité au registre, sponsoring signé par l'éditeur ; **tout bundler ERC-4337** | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
 | Stockage des attestations | **IPFS**, attestations chiffrées | Art. 3 |
 | Index de recherche par IMEI | **HMAC** avec clé secrète **non exportable** (KMS ou HSM) | [0001](../docs/decisions/0001-index-imei-hmac.md) |
 

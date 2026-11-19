@@ -36,8 +36,12 @@ crypto-actifs.
   sur Arbitrum Sepolia, projection sur Arbitrum One, hors surcoût ERC-4337) : environ
   **0,0085 $ par émission**, 0,0024 $ par transfert, 0,0013 $ par déclaration de vol,
   soit environ 85 $ pour 10 000 émissions. Détail dans
-  [0005](0005-contrat-du-registre.md#déploiement-sur-arbitrum-sepolia-2026-11-18). Le
-  surcoût du compte intelligent et du paymaster reste à mesurer.
+  [0005](0005-contrat-du-registre.md#déploiement-sur-arbitrum-sepolia-2026-11-18).
+  Avec le compte intelligent et le paymaster (mesure du 2026-11-18, détail dans
+  [0007](0007-portefeuille-safe-pimlico.md#preuve-de-concept-arbitrum-sepolia-2026-11-18)) :
+  environ **0,006 $ par changement de statut**, 0,007 $ par transfert, plus **0,013 $ par
+  compte créé**, une fois ; soit 3 à 4,5 fois le coût d'une opération directe, toujours
+  sous le centime.
 - Un **nouveau point de centralisation** : le paymaster.
 - L'éditeur doit acquérir de l'ETH : point à valider juridiquement dans l'UEMOA (voir
   [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §5).
@@ -47,7 +51,8 @@ crypto-actifs.
   émissions sponsorisées ; transferts et déclarations limités par jeton et par période.
 - **Mode de repli** : si le paymaster s'arrête (fonds épuisés, disparition de l'éditeur),
   les jetons, transferts et preuves restent valides. Seule la gratuité s'arrête : le
-  propriétaire peut payer lui-même le gas depuis son compte.
+  propriétaire peut payer lui-même le gas depuis son compte (démontré sur Arbitrum Sepolia
+  le 2026-11-18, voir [0007](0007-portefeuille-safe-pimlico.md)).
 - **Supervision** du solde du paymaster et alerte avant épuisement.
 
 **Évolution prévue** : après la phase gratuite, le coût pourra être refacturé aux

@@ -38,7 +38,7 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
             appRevendeur = container "Application revendeur" "Utilisée par le revendeur pour émettre l'attestation d'achat signée et le jeton lors d'une vente. Chiffre l'attestation côté navigateur." "Web, Next.js (proposé)" {
                 tags "Proposition"
             }
-            appProprietaire = container "Application / portefeuille propriétaire" "Détient la clé du portefeuille du jeton et la clé de chiffrement des données ; signe les défis, divulgue sélectivement les champs de l'attestation, transfère le jeton, déclare le vol. Compte intelligent ERC-4337 signé par passkey." "Flutter, compte Safe ERC-4337, Pimlico (proposé)" {
+            appProprietaire = container "Application / portefeuille propriétaire" "Détient la clé du portefeuille du jeton et la clé de chiffrement des données ; signe les défis, divulgue sélectivement les champs de l'attestation, transfère le jeton, déclare le vol. Compte intelligent ERC-4337 signé par passkey." "Flutter (proposé), compte Safe ERC-4337 protégé par passkey" {
                 tags "Proposition"
             }
             apiBackend = container "API backend" "Interface serveur du système utilisée par les applications. Le périmètre exact de ses responsabilités reste à définir. Elle ne peut jamais déchiffrer seule les attestations. Indexe les événements du contrat et applique les règles de sponsoring du paymaster." "TypeScript, Node.js, viem (proposé)" {
