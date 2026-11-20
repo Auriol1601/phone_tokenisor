@@ -42,6 +42,8 @@ Le registre est indexé par `HMAC(pepper, IMEI)`, calculé avec une clé secrèt
 - `HMAC-SHA-256`.
 - Le pepper est une clé **non exportable**, dans un KMS qui supporte les opérations HMAC
   ou dans un HSM : le service demande le calcul et ne voit jamais le pepper.
+- Interface du coffre, contenu de la réponse et protections du service : voir
+  [0013](0013-service-de-consultation.md).
 
 ## Conséquences
 

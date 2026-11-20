@@ -17,6 +17,7 @@
 | Preuve de possession (CU1) | Défi **EIP-712** signé par le compte détenteur, vérifié hors chaîne par **ERC-1271** (**ERC-6492** si le compte n'est pas déployé) | [0012](../docs/decisions/0012-preuve-de-possession.md) |
 | Stockage des attestations | **IPFS**, attestations chiffrées | Art. 3 |
 | Index de recherche par IMEI | **HMAC** avec clé secrète **non exportable** (KMS ou HSM) | [0001](../docs/decisions/0001-index-imei-hmac.md) |
+| Coffre du pepper et consultation | Interface **PKCS#11** ; réponse limitée au **statut** et à la **concordance** d'un jeton présenté | [0013](../docs/decisions/0013-service-de-consultation.md) |
 
 ## Règles de choix
 
