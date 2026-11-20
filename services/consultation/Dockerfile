@@ -19,9 +19,11 @@ ENV PKCS11_LIB=/usr/lib/softhsm/libsofthsm2.so \
     JETON_PKCS11=phonetok \
     FICHIER_PIN=/var/lib/softhsm/pin-utilisateur \
     JOURNAL_AUDIT=/var/log/consultation/audit.jsonl \
+    FICHIER_JETONS=/var/lib/consultation/jetons-api.json \
     PORT=8080
-VOLUME ["/var/lib/softhsm", "/var/log/consultation"]
-RUN mkdir -p /var/log/consultation
+# Jetons d'API des revendeurs (empreintes seulement) : volume également.
+VOLUME ["/var/lib/softhsm", "/var/lib/consultation", "/var/log/consultation"]
+RUN mkdir -p /var/log/consultation /var/lib/consultation
 
 EXPOSE 8080
 CMD ["node", "src/serveur.ts"]

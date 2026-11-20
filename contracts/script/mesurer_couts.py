@@ -50,6 +50,7 @@ ETIQUETTES = {
     "transferFrom(address,address,uint256)": "Transfert",
     "detruire(uint256)": "Destruction",
     "revoquerRevendeur(address)": "Révocation d'un revendeur",
+    "createProxyWithNonce(address,bytes,uint256)": "Déploiement d'un compte Safe (fabrique)",
 }
 
 

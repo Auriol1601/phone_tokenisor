@@ -10,10 +10,13 @@ services:
       URL_NOEUD: "https://sepolia-rollup.arbitrum.io/rpc"
       LIMITE_CLIENT: "10"
       LIMITE_TOTALE: "600"
+      LIMITE_REVENDEUR: "30"
     volumes:
       - coffre:/var/lib/softhsm
+      - etat:/var/lib/consultation
       - audit:/var/log/consultation
 
 volumes:
   coffre:
+  etat:
   audit:

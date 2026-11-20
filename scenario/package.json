@@ -1,0 +1,23 @@
+{
+  "name": "phonetok-scenario",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scénario de bout en bout du jalon 1 → 2 sur Arbitrum Sepolia (décision 0014)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "scenario": "node src/scenario.ts",
+    "test": "node --test test/*.test.ts",
+    "verifier-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.1",
+    "viem": "2.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

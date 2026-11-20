@@ -2,13 +2,16 @@
  * Lecture seule du registre des jetons (décision 0005) : HMAC → identifiant → statut.
  * La chaîne est la source de vérité ; aucun cache en phase 1.
  */
-import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
+import { createPublicClient, http, keccak256, parseAbi, toHex, type Address, type Hex } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 
 const ABI = parseAbi([
   "function jetonParHmac(bytes32 hmacImei) view returns (uint256)",
   "function jeton(uint256 idJeton) view returns ((bytes32 hmacImei, address revendeur, uint8 statut, string cid))",
+  "function hasRole(bytes32 role, address compte) view returns (bool)",
 ]);
+
+const ROLE_REVENDEUR = keccak256(toHex("REVENDEUR"));
 
 export type Statut = "non_tokenise" | "actif" | "vole" | "perdu";
 
@@ -34,6 +37,16 @@ export class Registre {
   async verifierChaine(): Promise<void> {
     const id = await this.client.getChainId();
     if (id !== arbitrumSepolia.id) throw new Error(`chaîne ${id} refusée : Arbitrum Sepolia attendu`);
+  }
+
+  /** Vrai si `adresse` détient le rôle `REVENDEUR` dans le registre, à cet instant. */
+  async estRevendeur(adresse: Address): Promise<boolean> {
+    return this.client.readContract({
+      address: this.adresse,
+      abi: ABI,
+      functionName: "hasRole",
+      args: [ROLE_REVENDEUR, adresse],
+    });
   }
 
   async lire(hmac: Hex): Promise<Lecture> {

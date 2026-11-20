@@ -26,6 +26,7 @@ export interface Reponse {
 
 /** Entrée du journal d'audit : ni IMEI, ni adresse IP, ni identifiant de jeton. */
 export interface EntreeAudit {
+  type: "statut";
   horodatage: string;
   hmac: Hex;
   statut: Statut;
@@ -42,6 +43,21 @@ export interface Options {
   imeiDeTestSeulement: boolean;
 }
 
+export type ResultatHmac = { ok: true; hmac: Hex } | { ok: false; code: 400 | 422; erreur: string };
+
+/**
+ * Contrôle l'IMEI saisi et calcule son HMAC dans le coffre. Sert à la consultation et,
+ * pour les seuls revendeurs authentifiés, à l'émission (décision 0014).
+ */
+export function hmacImei(saisieImei: string, coffre: CalculateurHmac, options: Options): ResultatHmac {
+  const imei = normaliserImei(saisieImei);
+  if (!imei) return { ok: false, code: 400, erreur: "IMEI invalide : 15 chiffres et chiffre de contrôle attendus" };
+  if (options.imeiDeTestSeulement && !estImeiDeTest(imei)) {
+    return { ok: false, code: 422, erreur: "phase 1 : seuls les IMEI de test (préfixe 00) sont acceptés" };
+  }
+  return { ok: true, hmac: `0x${coffre.hmac(Buffer.from(imei, "ascii")).toString("hex")}` as Hex };
+}
+
 export async function consulter(
   saisieImei: string,
   saisieJeton: string | null,
@@ -49,24 +65,22 @@ export async function consulter(
   registre: LecteurRegistre,
   options: Options,
 ): Promise<Resultat> {
-  const imei = normaliserImei(saisieImei);
-  if (!imei) return { ok: false, code: 400, erreur: "IMEI invalide : 15 chiffres et chiffre de contrôle attendus" };
-  if (options.imeiDeTestSeulement && !estImeiDeTest(imei)) {
-    return { ok: false, code: 422, erreur: "phase 1 : seuls les IMEI de test (préfixe 00) sont acceptés" };
-  }
+  const calcul = hmacImei(saisieImei, coffre, options);
+  if (!calcul.ok) return calcul;
   let jeton: bigint | null = null;
   if (saisieJeton !== null) {
     if (!/^[1-9]\d{0,76}$/.test(saisieJeton)) return { ok: false, code: 400, erreur: "identifiant de jeton invalide" };
     jeton = BigInt(saisieJeton);
   }
 
-  const hmac = `0x${coffre.hmac(Buffer.from(imei, "ascii")).toString("hex")}` as Hex;
+  const hmac = calcul.hmac;
   const lecture = await registre.lire(hmac);
 
   const reponse: Reponse = { statut: lecture.statut };
   if (jeton !== null) reponse.concordant = lecture.statut !== "non_tokenise" && lecture.idJeton === jeton;
 
   const audit: EntreeAudit = {
+    type: "statut",
     horodatage: new Date().toISOString(),
     hmac,
     statut: reponse.statut,

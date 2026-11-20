@@ -13,6 +13,17 @@ la concordance avec un identifiant de jeton si le demandeur le fournit.
 GET /v1/statut?imei=002611200000018            → {"statut":"actif"}
 GET /v1/statut?imei=002611200000018&jeton=5    → {"statut":"actif","concordant":true}
 GET /sante                                     → {"ok":true}
+POST /v1/hmac  (Authorization: Bearer ptk_…)    → {"hmac":"0x…"}   revendeurs seulement
+```
+
+`POST /v1/hmac` donne le HMAC d'un IMEI pour l'émission. Il exige un **jeton d'API** lié à
+l'adresse du revendeur **et** le rôle `REVENDEUR` de cette adresse dans le registre, lu à
+chaque demande (décision [0014](../../docs/decisions/0014-emission-authentifiee-et-scenario.md)) :
+
+```sh
+docker compose exec consultation node src/administrer-jetons.ts creer <adresse> [libellé]   # affiché une fois
+docker compose exec consultation node src/administrer-jetons.ts revoquer <adresse>
+docker compose exec consultation node src/administrer-jetons.ts lister
 ```
 
 | Fichier | Rôle |
@@ -22,6 +33,8 @@ GET /sante                                     → {"ok":true}
 | [src/registre.ts](src/registre.ts) | Lecture seule du registre (viem) |
 | [src/consultation.ts](src/consultation.ts) | Logique de consultation, réponse minimale, entrée d'audit |
 | [src/limiteur.ts](src/limiteur.ts) | Limitation de débit par client et globale |
+| [src/emission.ts](src/emission.ts) | HMAC pour l'émission : jeton d'API, rôle `REVENDEUR`, limitation par revendeur |
+| [src/jetons.ts](src/jetons.ts), [src/administrer-jetons.ts](src/administrer-jetons.ts) | Jetons d'API des revendeurs (empreintes seulement) et leur administration |
 | [src/serveur.ts](src/serveur.ts) | Serveur HTTP |
 | [src/initialiser.ts](src/initialiser.ts) | Installation du pepper dans le coffre |
 | [docker/initialiser-jeton.sh](docker/initialiser-jeton.sh) | Création du jeton SoftHSM2 et de ses PIN aléatoires |
@@ -44,8 +57,8 @@ docker compose up -d
 curl "localhost:8080/v1/statut?imei=002611200000018"
 ```
 
-Le jeton SoftHSM2, ses PIN et le journal d'audit vivent dans des volumes Docker
-(`coffre`, `audit`), jamais dans l'image ni dans le dépôt. `--generer` au lieu de
+Le jeton SoftHSM2, ses PIN, les empreintes des jetons d'API et le journal d'audit vivent
+dans des volumes Docker (`coffre`, `etat`, `audit`), jamais dans l'image ni dans le dépôt. `--generer` au lieu de
 `--pepper-de-test` génère le pepper dans le coffre, comme en production : les HMAC ne
 correspondent alors plus à ceux des scripts de test.
 
@@ -54,8 +67,8 @@ Jeu de données sur Arbitrum Sepolia :
 n° 5 actif, 6 volé, 7 perdu ; un IMEI non tokénisé).
 
 Variables : `REGISTRE`, `URL_NOEUD` (refusé s'il ne s'agit pas d'Arbitrum Sepolia),
-`LIMITE_CLIENT` (défaut 10 par minute), `LIMITE_TOTALE` (600), `PORT`, `PKCS11_LIB`,
-`JETON_PKCS11`, `FICHIER_PIN`, `JOURNAL_AUDIT`.
+`LIMITE_CLIENT` (défaut 10 par minute), `LIMITE_TOTALE` (600), `LIMITE_REVENDEUR` (30),
+`PORT`, `PKCS11_LIB`, `JETON_PKCS11`, `FICHIER_PIN`, `FICHIER_JETONS`, `JOURNAL_AUDIT`.
 
 ## Tests
 
