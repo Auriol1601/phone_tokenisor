@@ -1,9 +1,12 @@
 # 0015 — Récupération par gardiens : module de récupération Safe audité, sauvegarde partagée de la clé de chiffrement
 
-- **Statut** : Proposé
+- **Statut** : Accepté (2026-11-20), sur décision de l'utilisateur, après la preuve de concept
+  sur Arbitrum Sepolia : toutes les recommandations retenues (module de Candide, 3 gardiens
+  au seuil 2, délai de garde de 3 jours au pilote, part de la clé détenue par le service de
+  l'éditeur)
 - **Date** : 2026-11-20
-- **Constitution** : [pile technologique](../../constitutions/piletechnologique.md) (à amender si
-  accepté : récupération du compte, sauvegarde de la clé de chiffrement). Met en œuvre
+- **Constitution** : [pile technologique](../../constitutions/piletechnologique.md) (amendée :
+  récupération du compte, sauvegarde de la clé de chiffrement). Met en œuvre
   [0002](0002-detention-des-cles.md) et l'art. 4 mission 2, dans le respect de l'art. 6
   (simplicité) et de l'art. 7 règles 2, 3, 4 et 6.
 

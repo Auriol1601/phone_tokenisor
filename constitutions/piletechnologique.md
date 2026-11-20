@@ -13,6 +13,8 @@
 | Paiement des frais | **Paymaster ERC-4337** alimenté par l'éditeur | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Implémentation du compte | **Safe** avec module **4337** et signataire **passkey** Safe (contrats audités, sans contrat de compte propre) | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
 | Paymaster et bundler | **Paymaster propre** limité au registre, sponsoring signé par l'éditeur ; **tout bundler ERC-4337** | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |
+| Récupération du compte | Module de **récupération sociale Candide** (audité) : **gardiens 2 sur 3**, **délai de garde**, annulation par le propriétaire ; la nouvelle passkey devient propriétaire par son **signataire WebAuthn Safe** | [0015](../docs/decisions/0015-recuperation-par-gardiens.md) |
+| Sauvegarde de la clé de chiffrement | Clé X25519 dérivée d'une **graine**, partagée par **Shamir** entre les gardiens du compte, parts scellées par **HPKE**, remises au seul compte récupéré | [0015](../docs/decisions/0015-recuperation-par-gardiens.md) |
 | Preuve de possession (CU1) | Défi **EIP-712** signé par le compte détenteur, vérifié hors chaîne par **ERC-1271** (**ERC-6492** si le compte n'est pas déployé) | [0012](../docs/decisions/0012-preuve-de-possession.md) |
 | Attestation d'achat | **SD-JWT VC** (RFC 9901) signé **ES256** par le revendeur, clé publique inscrite dans le registre ; présentation liée à la preuve de possession par son condensat | [0006](../docs/decisions/0006-attestation.md) |
 | Chiffrement des attestations | **AES-256-GCM**, clé enveloppée par **HPKE** (RFC 9180, X25519) pour le propriétaire et le revendeur, chiffrement chez le revendeur | [0006](../docs/decisions/0006-attestation.md) |
