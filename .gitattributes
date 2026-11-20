@@ -1,0 +1,3 @@
+# Scripts exécutés sous Linux (conteneurs, Git Bash) : fins de ligne LF.
+*.sh text eol=lf
+Dockerfile text eol=lf
