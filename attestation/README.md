@@ -1,0 +1,95 @@
+# Attestation d'achat (phase 1)
+
+Décision [0006](../docs/decisions/0006-attestation.md). Bibliothèque TypeScript commune au
+revendeur (émission, chiffrement), au propriétaire (déchiffrement, présentation) et à tout
+vérificateur (acquéreur, forces de l'ordre). Données fictives uniquement (art. 7 règle 7).
+
+```text
+revendeur : attestation ──SD-JWT signé ES256──▶ chiffrée (AES-256-GCM + HPKE X25519)
+            pour le propriétaire et pour lui-même ──▶ IPFS (bloc brut) ──CID──▶ emettre(…, cid)
+
+propriétaire : IPFS ──▶ déchiffre ──▶ présente les champs choisis ; condensat de la
+               présentation dans le champ « divulgation » du défi qu'il signe (0012)
+
+vérificateur : Emis(idJeton) ─▶ revendeur, CID ; enveloppe ─▶ CID et empreinte du JWT ;
+               RevendeurAutorise ─▶ clé à l'émission ; signature ES256, divulgations
+```
+
+| Fichier | Rôle |
+|---|---|
+| [src/attestation.ts](src/attestation.ts) | SD-JWT VC : clés ES256, émission, présentation, condensat, vérification |
+| [src/enveloppe.ts](src/enveloppe.ts) | JWE JSON général : AES-256-GCM, une entrée HPKE par destinataire, empreinte du JWT |
+| [src/cid.ts](src/cid.ts) | CID d'un bloc IPFS brut (CIDv1, `raw`, SHA-256), recalculable par tous |
+| [src/ipfs.ts](src/ipfs.ts) | Dépôt et épinglage sur Kubo ; lecture par passerelle contrôlée contre le CID |
+| [src/registre.ts](src/registre.ts) | Événement `Emis` du jeton et clé du revendeur en vigueur à l'émission |
+| [src/verification.ts](src/verification.ts) | Vérification complète d'une présentation pour un jeton, sans l'éditeur |
+| [src/fictif.ts](src/fictif.ts) | Attestation fictive |
+
+## Format
+
+**Attestation** : SD-JWT ([RFC 9901](https://www.rfc-editor.org/rfc/rfc9901)) au profil
+SD-JWT VC, en-tête `{"typ":"dc+sd-jwt","alg":"ES256"}`.
+
+| Champ | Visible | Contenu |
+|---|---|---|
+| `iss` | toujours | compte du revendeur, CAIP-10 : `eip155:<chaîne>:<adresse>` |
+| `vct` | toujours | `urn:phonetok:attestation-achat:1` |
+| `modele`, `date_vente`, `imei`, `numero_serie` | au choix | texte |
+| `prix` | au choix | `{montant, devise: "XOF"}` |
+| `acheteur` | au choix | `{nom, prenoms}` |
+| `revendeur` | au choix | `{raison_sociale, ncc}` |
+| `facture` | au choix | `{type: "FNE" \| "RNE", numero, empreinte}` (décision 0009) |
+
+Pas de *key binding JWT* : la présentation (`<JWT>~<divulgation>~…~`) est liée au détenteur
+par `divulgation = SHA-256(présentation)` dans le défi EIP-712 de la décision 0012, calcul
+identique au `sd_hash` de RFC 9901 §4.3.1.
+
+**Enveloppe** : JWE en sérialisation JSON générale ([RFC 7516](https://www.rfc-editor.org/rfc/rfc7516)
+§7.2.1), un seul bloc IPFS brut.
+
+```json
+{
+  "protected": "<base64url {\"enc\":\"A256GCM\",\"cty\":\"dc+sd-jwt\",\"empreinte\":\"<SHA-256 du JWT signé>\"}>",
+  "recipients": [
+    {"header": {"alg": "HPKE-X25519-SHA256-A256GCM", "ek": "<clé encapsulée>"}, "encrypted_key": "<CEK scellée>"}
+  ],
+  "iv": "…", "ciphertext": "…", "tag": "…"
+}
+```
+
+HPKE ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)) mode de base,
+DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, `info` = `phonetok/attestation/1`,
+`aad` = en-tête protégé. Aucun identifiant de destinataire en clair. La valeur `alg` est
+privée, en attendant la publication de draft-ietf-jose-hpke-encrypt.
+
+**Clés** : signature ES256 du revendeur et chiffrement X25519 des destinataires, générées par
+WebCrypto avec une clé privée **non extractible**. La clé publique du revendeur est inscrite
+dans le registre (`autoriserRevendeur`) : point P-256 non compressé, 65 octets.
+
+## Bibliothèques
+
+| Paquet | Version | Rôle |
+|---|---|---|
+| `@sd-jwt/core` | 0.25.0 | SD-JWT (OpenWallet Foundation) ; ≥ 0.20.0 corrige CVE-2026-62374 |
+| `hpke` | 1.1.9 | HPKE (panva), sans dépendance, sur WebCrypto |
+| `viem` | 2.58.2 | Lecture du registre |
+
+Aucune n'a d'audit public. Les primitives (ECDSA P-256, SHA-256, X25519, AES-GCM, aléa)
+sont celles de la plateforme (WebCrypto, OpenSSL dans Node). Versions figées ; tests contre
+les vecteurs publiés (RFC 9180 A.1, RFC 9901 §4.2.3 et §5.2, CID d'IPFS).
+
+## Lancer les tests
+
+Prérequis : Node 22.18 ou plus ; pour les tests IPFS, le nœud Kubo
+([services/ipfs](../services/ipfs/README.md)) ; pour les tests de registre, un accès au nœud
+public d'Arbitrum Sepolia (lecture seule).
+
+```sh
+cd attestation
+npm ci
+npm test               # normes, SD-JWT, enveloppe, IPFS, registre
+npm run verifier-types
+```
+
+Le vecteur publié par le scénario ([scenario/resultats/attestation-421614.json](../scenario/resultats/attestation-421614.json))
+est revérifié par `test/registre.test.ts` : présentation, enveloppe et jeton réels, données fictives.

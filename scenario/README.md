@@ -4,15 +4,23 @@ Décision [0014](../docs/decisions/0014-emission-authentifiee-et-scenario.md). U
 processus Node/viem enchaîne, sur l'**état réel** d'Arbitrum Sepolia, toutes les briques de
 la phase 1 :
 
-1. l'éditeur autorise un revendeur jetable et lui délivre un jeton d'API ;
+1. l'éditeur autorise un revendeur jetable, avec sa clé publique ES256, et lui délivre un
+   jeton d'API ;
 2. le revendeur obtient le HMAC de l'IMEI auprès du service de consultation ;
-3. il émet le jeton vers le compte Safe du vendeur, pas encore déployé ;
-4. CU2 — l'acquéreur consulte l'IMEI (statut, concordance du jeton présenté) ;
-5. le compte du vendeur est déployé ;
-6. CU1 — le vendeur prouve sa possession, l'acquéreur la vérifie (ERC-1271) ;
-7. CU2 — cession sponsorisée vers le compte de l'acquéreur ;
-8. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte) ;
-9. le revendeur est révoqué : le service refuse son jeton d'API.
+3. il établit l'attestation d'achat (SD-JWT signé), la chiffre pour le vendeur et pour
+   lui-même et la dépose sur IPFS ([0006](../docs/decisions/0006-attestation.md)) ;
+4. il émet le jeton, avec le CID de l'attestation, vers le compte Safe du vendeur, pas encore
+   déployé ;
+5. CU2 — l'acquéreur consulte l'IMEI (statut, concordance du jeton présenté) ;
+6. le compte du vendeur est déployé ;
+7. le vendeur lit son attestation sur IPFS et la déchiffre ; un tiers ne le peut pas ;
+8. CU1 — le vendeur prouve sa possession et ne révèle que les champs demandés ; l'acquéreur
+   vérifie la preuve (ERC-1271) et la présentation (signature du revendeur, CID) ;
+9. CU2 — cession sponsorisée vers le compte de l'acquéreur ;
+10. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte) ; sans le
+    propriétaire, le revendeur transmet IMEI et numéro de série par divulgation sélective ;
+11. le revendeur est révoqué : le service refuse son jeton d'API ; l'attestation reste
+    vérifiable avec la clé en vigueur à l'émission.
 
 | Fichier | Rôle |
 |---|---|
@@ -21,13 +29,17 @@ la phase 1 :
 | [src/preuve.ts](src/preuve.ts) | Défi EIP-712 et vérification de la preuve de possession (décision 0012) |
 | [src/administrateur.ts](src/administrateur.ts) | Opérations de l'éditeur par `cast` et son keystore |
 | [src/service.ts](src/service.ts) | Client du service de consultation, jetons d'API |
+| [../attestation/](../attestation/README.md) | Attestation : SD-JWT, chiffrement, IPFS, vérification (décision 0006) |
 | [test/vecteurs.test.ts](test/vecteurs.test.ts) | Le portage reproduit Solidity et la chaîne |
 
 ## Lancer
 
 Prérequis : Node 22.18 ou plus, Foundry (`cast` dans le `PATH`, keystore
-`phonetok-sepolia` et son mot de passe dans `~/.foundry/phonetok-sepolia.mdp`), Docker et
-le service de consultation démarré (voir [services/consultation](../services/consultation/README.md)).
+`phonetok-sepolia` et son mot de passe dans `~/.foundry/phonetok-sepolia.mdp`), Docker, le
+service de consultation et le nœud IPFS démarrés (voir
+[services/consultation](../services/consultation/README.md) et
+[services/ipfs](../services/ipfs/README.md)), dépendances de
+[attestation/](../attestation/README.md) installées (`npm ci`).
 
 ```sh
 cd scenario
@@ -38,9 +50,12 @@ npm test                       # vecteurs (lecture seule)
 ```
 
 Variables : `ARBITRUM_SEPOLIA_RPC_URL`, `URL_SERVICE` (défaut `http://localhost:8080`),
-`CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`.
+`CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `URL_IPFS_API` (défaut `http://127.0.0.1:5001`),
+`URL_IPFS_PASSERELLE` (défaut `http://127.0.0.1:8081`).
 
 Données fictives uniquement (art. 7 règle 7). Les clés jetables (revendeur, passkeys) et
 le jeton d'API ne vivent qu'en mémoire ; le journal
 [resultats/bout-en-bout-421614.json](resultats/bout-en-bout-421614.json) ne contient que des
-données publiques.
+données publiques. Le vecteur [resultats/attestation-421614.json](resultats/attestation-421614.json)
+contient une présentation sélective et l'enveloppe chiffrée d'une attestation fictive, sans
+aucune clé : `attestation/test/registre.test.ts` la revérifie sur la chaîne.

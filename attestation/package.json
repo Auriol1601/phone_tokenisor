@@ -1,0 +1,23 @@
+{
+  "name": "phonetok-attestation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Attestation d'achat : SD-JWT VC signé par le revendeur, chiffré pour le propriétaire et le revendeur, déposé sur IPFS (décision 0006), phase 1",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "verifier-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sd-jwt/core": "0.25.0",
+    "hpke": "1.1.9",
+    "viem": "2.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}
