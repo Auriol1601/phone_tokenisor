@@ -33,6 +33,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0011](0011-une-conversation-un-sujet.md) | Méthode de travail : une conversation, un sujet, une passation | Accepté |
 | [0012](0012-preuve-de-possession.md) | Preuve de possession : défi EIP-712 signé par le compte, vérifié par ERC-1271 | Accepté |
 | [0013](0013-service-de-consultation.md) | Service de consultation par IMEI : coffre PKCS#11, réponse minimale | Accepté |
+| [0014](0014-emission-authentifiee-et-scenario.md) | Émission authentifiée par jeton d'API, scénario de bout en bout du jalon 1 → 2 | Accepté |
 
 ## Questions ouvertes
 

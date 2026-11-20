@@ -114,5 +114,6 @@ de jeton.**
 - **Rotation du pepper** : question ouverte ([README](README.md#questions-ouvertes)).
 - **Calcul du HMAC pour l'émission** : l'application revendeur doit obtenir le HMAC d'un IMEI
   (0001). Ce service doit être réservé aux revendeurs authentifiés (rôle `REVENDEUR`),
-  sinon il deviendrait un oracle d'énumération.
+  sinon il deviendrait un oracle d'énumération. Fait : voir
+  [0014](0014-emission-authentifiee-et-scenario.md).
 - Conservation du journal d'audit et base légale (ARTCI).
