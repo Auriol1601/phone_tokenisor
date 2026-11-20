@@ -18,6 +18,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 | 2026-11-20 | Consultation de statut par IMEI, pepper dans un coffre PKCS#11 (phase 1) | [2026-11-20-consultation-imei.md](2026-11-20-consultation-imei.md) |
 | 2026-11-20 | Émission authentifiée et scénario de bout en bout du jalon 1 → 2 (phase 1) | [2026-11-20-scenario-bout-en-bout.md](2026-11-20-scenario-bout-en-bout.md) |
 | 2026-11-20 | Attestation d'achat : SD-JWT chiffré sur IPFS, divulgation liée à la preuve de possession (phase 1) | [2026-11-20-attestation.md](2026-11-20-attestation.md) |
+| 2026-11-20 | Récupération par gardiens du compte Safe et de la clé de chiffrement (phase 1) | [2026-11-20-recuperation-gardiens.md](2026-11-20-recuperation-gardiens.md) |
 
 ## Modèle
 
