@@ -121,5 +121,6 @@ tous.
   pas été conservée : il sert de vecteur de vérification permanent.
 
 **Restent à démontrer** (sans remettre en cause ce choix) : vérification ERC-6492 en
-`eth_call` sans déploiement réel (par viem) ; condensat de la présentation SD-JWT (0006) ;
+`eth_call` sans déploiement réel (par viem) ; condensat de la présentation SD-JWT (0006,
+démontré le 2026-11-20) ;
 signature par une vraie passkey d'un téléphone (application, 0008).
