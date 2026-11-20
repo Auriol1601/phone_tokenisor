@@ -193,7 +193,9 @@ autorisation d'un revendeur avec une clé de 65 octets 147 440 gaz, 0,0052 $ (co
   l'identité du premier acheteur ne suive pas le téléphone ; l'empreinte la rattache
   toujours au jeton. À instruire avec la cession de l'attestation.
 - **Perte de la clé X25519 du propriétaire** : la copie du revendeur subsiste, mais le
-  propriétaire perd l'accès ; couverte par la récupération de 0002 (gardiens).
+  propriétaire perd l'accès ; couverte par la récupération de 0002 (gardiens), démontrée le
+  2026-11-20 : graine de la clé partagée entre les gardiens, voir
+  [0015](0015-recuperation-par-gardiens.md).
 - Les enveloppes sont publiques et durables : un chiffrement X25519 pourrait être cassé par
   un futur ordinateur quantique (« stocker maintenant, déchiffrer plus tard »). HPKE et la
   bibliothèque permettent un KEM hybride (ML-KEM-768 + X25519) : à décider avant les données

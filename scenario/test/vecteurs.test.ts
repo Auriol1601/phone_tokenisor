@@ -8,6 +8,7 @@ import { before, describe, it } from "node:test";
 import { createPublicClient, http, type Address, type Hex, type PublicClient } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 import { condensat, verifier, type Defi } from "../src/preuve.ts";
+import { ABI_MODULE_RECUPERATION, condensatRecuperation, MODULE_RECUPERATION_3_MINUTES } from "../src/recuperation.ts";
 import {
   ABI_SIGNATAIRE_PARTAGE,
   adresse,
@@ -77,5 +78,34 @@ describe("vecteurs Solidity / chaîne", () => {
 
   it("vérificateur complet : défi échu refusé, même avec une signature valide", async () => {
     assert.equal(await verifier(client, preuve.registre as Address, defi, preuve.signature as Hex), "expire");
+  });
+
+  it("récupération (0015) : condensat des gardiens calculé hors chaîne = celui du module", async () => {
+    const nouveaux: Address[] = ["0x00000000000000000000000000000000000000aa", "0x00000000000000000000000000000000000000bb"];
+    const local = condensatRecuperation({
+      module: MODULE_RECUPERATION_3_MINUTES,
+      chaine: Number(preuve.chainId),
+      compte: defi.detenteur,
+      nouveaux,
+      nonce: 7n,
+    });
+    const module = await client.readContract({
+      address: MODULE_RECUPERATION_3_MINUTES,
+      abi: ABI_MODULE_RECUPERATION,
+      functionName: "getRecoveryHash",
+      args: [defi.detenteur, nouveaux, 1n, 7n],
+    });
+    assert.equal(local, module);
+  });
+
+  it("récupération (0015) : les gardiens sont inscrits dans l'initialisation, l'adresse en dépend", async () => {
+    const config = { x: 1n, y: 2n };
+    const proxy = await codeProxy(client);
+    const recuperation = { module: MODULE_RECUPERATION_3_MINUTES, gardiens: [defi.detenteur], seuil: 1 };
+    assert.notEqual(adresse(config, 0n, proxy, recuperation), adresse(config, 0n, proxy));
+    assert.notEqual(
+      adresse(config, 0n, proxy, recuperation),
+      adresse(config, 0n, proxy, { ...recuperation, gardiens: [preuve.registre as Address] }),
+    );
   });
 });

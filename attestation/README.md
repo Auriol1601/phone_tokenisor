@@ -23,6 +23,7 @@ vérificateur : Emis(idJeton) ─▶ revendeur, CID ; enveloppe ─▶ CID et em
 | [src/ipfs.ts](src/ipfs.ts) | Dépôt et épinglage sur Kubo ; lecture par passerelle contrôlée contre le CID |
 | [src/registre.ts](src/registre.ts) | Événement `Emis` du jeton et clé du revendeur en vigueur à l'émission |
 | [src/verification.ts](src/verification.ts) | Vérification complète d'une présentation pour un jeton, sans l'éditeur |
+| [src/sauvegarde.ts](src/sauvegarde.ts) | Sauvegarde de la clé X25519 du propriétaire auprès de ses gardiens : graine, partage de Shamir 2 sur 3, parts scellées par HPKE (décision 0015) |
 | [src/fictif.ts](src/fictif.ts) | Attestation fictive |
 
 ## Format
@@ -66,6 +67,13 @@ privée, en attendant la publication de draft-ietf-jose-hpke-encrypt.
 WebCrypto avec une clé privée **non extractible**. La clé publique du revendeur est inscrite
 dans le registre (`autoriserRevendeur`) : point P-256 non compressé, 65 octets.
 
+**Sauvegarde de la clé du propriétaire** ([décision 0015](../docs/decisions/0015-recuperation-par-gardiens.md)) :
+la clé X25519 dérive d'une graine de 32 octets (`DeriveKeyPair`, RFC 9180 §7.1.3), partagée
+par Shamir entre les gardiens du compte (seuil 2 sur 3). Chaque part est scellée par HPKE pour
+son gardien (`info` = `phonetok/sauvegarde/part/1`), puis remise au nouvel appareil, scellée
+pour sa clé temporaire (`phonetok/sauvegarde/remise/1`), une fois la récupération du compte
+finalisée. Données authentifiées : compte, clé publique du propriétaire, seuil, numéro de part.
+
 ## Bibliothèques
 
 | Paquet | Version | Rôle |
@@ -73,8 +81,9 @@ dans le registre (`autoriserRevendeur`) : point P-256 non compressé, 65 octets.
 | `@sd-jwt/core` | 0.25.0 | SD-JWT (OpenWallet Foundation) ; ≥ 0.20.0 corrige CVE-2026-62374 |
 | `hpke` | 1.1.9 | HPKE (panva), sans dépendance, sur WebCrypto |
 | `viem` | 2.58.2 | Lecture du registre |
+| `shamir-secret-sharing` | 0.0.4 | Partage de Shamir (Privy), sans dépendance ; audits Cure53 (2023) et Zellic (2023) |
 
-Aucune n'a d'audit public. Les primitives (ECDSA P-256, SHA-256, X25519, AES-GCM, aléa)
+Hors `shamir-secret-sharing`, aucune n'a d'audit public. Les primitives (ECDSA P-256, SHA-256, X25519, AES-GCM, aléa)
 sont celles de la plateforme (WebCrypto, OpenSSL dans Node). Versions figées ; tests contre
 les vecteurs publiés (RFC 9180 A.1, RFC 9901 §4.2.3 et §5.2, CID d'IPFS).
 
@@ -87,7 +96,7 @@ public d'Arbitrum Sepolia (lecture seule).
 ```sh
 cd attestation
 npm ci
-npm test               # normes, SD-JWT, enveloppe, IPFS, registre
+npm test               # normes, SD-JWT, enveloppe, sauvegarde, IPFS, registre
 npm run verifier-types
 ```
 

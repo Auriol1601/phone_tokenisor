@@ -1,21 +1,29 @@
 /**
  * Scénario de bout en bout du jalon 1 → 2 sur Arbitrum Sepolia (décision 0014).
  *
- *   1. acteurs jetables : revendeur, vendeur et acquéreur (comptes Safe + passkeys simulées) ;
+ *   1. acteurs jetables : revendeur, vendeur et acquéreur (comptes Safe + passkeys simulées),
+ *      gardiens (un proche, un appareil de secours, le service de récupération de l'éditeur) ;
  *   2. l'éditeur autorise le revendeur et lui délivre un jeton d'API ;
  *   3. le revendeur obtient le HMAC de l'IMEI auprès du service (jeton d'API + rôle) ;
  *   4. il établit l'attestation d'achat (SD-JWT signé), la chiffre pour le vendeur et pour
  *      lui-même et la dépose sur IPFS (décision 0006) ;
  *   5. il émet le jeton, avec le CID de l'attestation, vers le compte du vendeur, pas encore déployé ;
  *   6. CU2 — l'acquéreur consulte l'IMEI : statut et concordance du jeton présenté ;
- *   7. le compte du vendeur est déployé ;
- *   8. CU1 — le vendeur prouve sa possession et révèle les seuls champs demandés ; l'acquéreur
- *      vérifie la preuve (ERC-1271) et la présentation (signature du revendeur, CID) ;
- *   9. CU2 — cession sponsorisée vers le compte de l'acquéreur ; l'ancienne preuve ne vaut plus ;
- *  10. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte) ;
- *      la consultation affiche « volé » ; sans le propriétaire, le revendeur transmet IMEI et
- *      numéro de série par divulgation sélective ;
- *  11. révocation du revendeur : le service refuse son jeton d'API ; l'attestation reste vérifiable.
+ *   7. le compte du vendeur est déployé, avec ses gardiens (décision 0015) ;
+ *   8. le vendeur déchiffre son attestation ; un tiers ne le peut pas ;
+ *   9. il sauvegarde la clé de son attestation auprès de ses gardiens (partage 2 sur 3) ;
+ *  10. une demande de récupération frauduleuse, confirmée par deux gardiens trompés, est annulée
+ *      par le vendeur pendant le délai de garde ;
+ *  11. le vendeur perd son téléphone : un gardien seul est refusé ; deux gardiens lui rendent le
+ *      contrôle du compte avec une nouvelle passkey, après le délai de garde ;
+ *  12. il récupère la clé de son attestation auprès de deux gardiens ;
+ *  13. CU1 — avec sa nouvelle passkey, le vendeur prouve sa possession et révèle les seuls
+ *      champs demandés ; l'acquéreur vérifie la preuve (ERC-1271) et la présentation ;
+ *  14. CU2 — cession sponsorisée vers le compte de l'acquéreur ; l'ancienne preuve ne vaut plus ;
+ *  15. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte et inscrit
+ *      ses gardiens) ; la consultation affiche « volé » ; sans le propriétaire, le revendeur
+ *      transmet IMEI et numéro de série par divulgation sélective ;
+ *  16. révocation du revendeur : le service refuse son jeton d'API ; l'attestation reste vérifiable.
  *
  * Chaque étape lit l'état réel de la chaîne. Données fictives (art. 7 règle 7) ; clés
  * jetables en mémoire seulement ; l'adresse de l'éditeur signe par `cast` et son keystore.
@@ -50,13 +58,45 @@ import {
   type Champ,
 } from "../../attestation/src/attestation.ts";
 import { cidBrut } from "../../attestation/src/cid.ts";
-import { chiffrer, clePubliqueChiffrement, dechiffrer, nouvelleCleChiffrement } from "../../attestation/src/enveloppe.ts";
+import {
+  chiffrer,
+  clePubliqueChiffrement,
+  dechiffrer,
+  nouvelleCleChiffrement,
+  type CleChiffrement,
+} from "../../attestation/src/enveloppe.ts";
 import { attestationFictive } from "../../attestation/src/fictif.ts";
 import { NoeudIpfs } from "../../attestation/src/ipfs.ts";
+import {
+  cleDepuisGraine,
+  clePubliqueBase64,
+  nouvelleGraine,
+  partager,
+  reconstituer,
+  remettrePart,
+} from "../../attestation/src/sauvegarde.ts";
 import { verifierPresentationJeton } from "../../attestation/src/verification.ts";
 import { chiffreLuhn } from "../../services/consultation/src/imei.ts";
 import { Administrateur } from "./administrateur.ts";
 import { condensat, tirerDefi, verifier } from "./preuve.ts";
+import {
+  ABI_MODULE_RECUPERATION,
+  ABI_SAFE,
+  condensatRecuperation,
+  condensatRemise,
+  condensatTransaction,
+  donneesConfirmer,
+  donneesCreerSignataire,
+  donneesFinaliser,
+  donneesTransactionRelayee,
+  DONNEES_ANNULER,
+  FABRIQUE_SIGNATAIRES_021,
+  MODULE_RECUPERATION_3_MINUTES,
+  remiseAutorisee,
+  signataire,
+  type Confirmation,
+  type DemandeDeRemise,
+} from "./recuperation.ts";
 import {
   ABI_PAYMASTER,
   ABI_POINT_ENTREE,
@@ -69,9 +109,13 @@ import {
   nouvellePasskey,
   operation,
   SAFE_PROXY_FACTORY_141,
+  signatureContrat,
+  signatureWebAuthn,
   signerMessage,
   signerOperation,
+  WEBAUTHN_SHARED_SIGNER_021,
   type Passkey,
+  type Recuperation,
 } from "./safe-passkey.ts";
 import { creerJetonApi, revoquerJetonApi, ServiceConsultation } from "./service.ts";
 
@@ -89,13 +133,17 @@ const CHAMPS_ACQUEREUR: Champ[] = ["modele", "date_vente", "facture"];
 const CHAMPS_ENQUETE: Champ[] = ["imei", "numero_serie", "facture"];
 /** Pepper de test public (ImeiFictif.sol), pour le seul contrôle de phase 1. */
 const PEPPER_TEST = "pepper-de-test-phase-1-NE-PAS-UTILISER-EN-PRODUCTION";
+/** Module de récupération (décision 0015) : variante à 3 minutes, réservée aux essais. */
+const MODULE = MODULE_RECUPERATION_3_MINUTES;
+const SEUIL_GARDIENS = 2;
 
 /**
  * Limites de gaz des opérations, mesurées sur Arbitrum Sepolia (décision 0007) :
  * validation (déploiement compris), exécution, paymaster, pré-vérification.
  */
 const GAZ = {
-  validationDeploiement: 700_000n,
+  // Déploiement avec inscription des gardiens (décision 0015).
+  validationDeploiement: 900_000n,
   validation: 300_000n,
   paymaster: 30_000n,
   statut: 60_000n,
@@ -173,22 +221,93 @@ const editeur = await Administrateur.ouvrir(RPC);
 const signatairePaymaster = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "SIGNATAIRE" });
 exiger(isAddressEqual(signatairePaymaster, editeur.adresse), "l'adresse de l'éditeur est le signataire du paymaster");
 
+exiger(
+  (await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "VERSION" })) === "0.2.0",
+  "module de récupération de Candide v0.2.0 présent (variante de test : délai de garde de 3 minutes)",
+);
 const revendeur = privateKeyToAccount(generatePrivateKey());
 const passkeyVendeur = nouvellePasskey();
 const passkeyAcquereur = nouvellePasskey();
 const passkeyIntrus = nouvellePasskey();
 const proxy = await codeProxy(client);
-const compteVendeur = adresse(passkeyVendeur, 0n, proxy);
-const compteAcquereur = adresse(passkeyAcquereur, 0n, proxy);
+// Gardiens du vendeur (décision 0015) : le compte Safe d'un proche (sa passkey), un appareil de
+// secours (signataire WebAuthn) et le service de récupération de l'éditeur (clé ECDSA, jetable ici).
+const passkeyProche = nouvellePasskey();
+const compteProche = adresse(passkeyProche, 0n, proxy);
+const secours = await signataire(client, nouvellePasskey());
+const serviceRecuperation = privateKeyToAccount(generatePrivateKey());
+const recuperationVendeur: Recuperation = {
+  module: MODULE,
+  gardiens: [compteProche, secours, serviceRecuperation.address],
+  seuil: SEUIL_GARDIENS,
+};
+// Ceux de l'acquéreur : d'autres proche et appareil, le même service.
+const recuperationAcquereur: Recuperation = {
+  module: MODULE,
+  gardiens: [adresse(nouvellePasskey(), 0n, proxy), await signataire(client, nouvellePasskey()), serviceRecuperation.address],
+  seuil: SEUIL_GARDIENS,
+};
+const compteVendeur = adresse(passkeyVendeur, 0n, proxy, recuperationVendeur);
+const compteAcquereur = adresse(passkeyAcquereur, 0n, proxy, recuperationAcquereur);
 const imei = imeiFictif();
 // Clés de l'attestation (décision 0006) : signature ES256 du revendeur, chiffrement X25519 du
-// revendeur et du vendeur ; clés privées non extractibles, en mémoire seulement.
+// revendeur et du vendeur ; clés privées non extractibles, en mémoire seulement. La clé du
+// vendeur dérive d'une graine, sauvegardée auprès de ses gardiens (décision 0015).
 const cleSignatureRevendeur = await nouvelleCleSignature();
 const clePubliqueRevendeur = await clePubliqueSignature(cleSignatureRevendeur);
 const cleChiffrementRevendeur = await nouvelleCleChiffrement();
-const cleChiffrementVendeur = await nouvelleCleChiffrement();
+const graineVendeur = nouvelleGraine();
+const cleChiffrementVendeur: CleChiffrement = await cleDepuisGraine(graineVendeur);
 const cleChiffrementIntrus = await nouvelleCleChiffrement();
-console.log(`  revendeur ${revendeur.address}\n  vendeur   ${compteVendeur} (Safe)\n  acquéreur ${compteAcquereur} (Safe)\n  IMEI fictif ${imei}`);
+const cleChiffrementProche = await nouvelleCleChiffrement();
+const cleChiffrementSecours = await nouvelleCleChiffrement();
+const cleChiffrementService = await nouvelleCleChiffrement();
+console.log(
+  `  revendeur ${revendeur.address}\n  vendeur   ${compteVendeur} (Safe)\n  acquéreur ${compteAcquereur} (Safe)\n` +
+    `  gardiens du vendeur : proche ${compteProche}, secours ${secours}, service ${serviceRecuperation.address}\n  IMEI fictif ${imei}`,
+);
+
+/** Relais : l'éditeur soumet une transaction et paie le gaz ; n'importe qui pourrait le faire. */
+async function relayer(vers: Address, donnees: Hex, fonction: string): Promise<void> {
+  consigner(await editeur.envoyer(vers, donnees), vers, donnees, fonction);
+}
+
+/** Simulation sur le nœud (rien n'est écrit) : renvoie le motif du refus, vide si l'appel passe. */
+async function refus(vers: Address, donnees: Hex): Promise<string> {
+  try {
+    await client.call({ account: editeur.adresse, to: vers, data: donnees });
+    return "";
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
+function lireDemande(compte: Address) {
+  return client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "getRecoveryRequest", args: [compte] });
+}
+
+function lireProprietaires(compte: Address) {
+  return client.readContract({ address: compte, abi: ABI_SAFE, functionName: "getOwners" });
+}
+
+async function confirmationProche(h: Hex): Promise<Confirmation> {
+  return { signer: compteProche, signature: signerMessage(h, compteProche, CHAINE, passkeyProche) };
+}
+
+async function confirmationService(h: Hex): Promise<Confirmation> {
+  return { signer: serviceRecuperation.address, signature: await serviceRecuperation.sign({ hash: h }) };
+}
+
+/** Attend que la chaîne ait dépassé l'instant `t` (horodatage des blocs). */
+async function attendreInstant(t: bigint): Promise<void> {
+  for (;;) {
+    const { timestamp } = await client.getBlock();
+    if (timestamp >= t) return;
+    const reste = Number(t - timestamp);
+    console.log(`  … délai de garde : encore ${reste} s`);
+    await new Promise((r) => setTimeout(r, Math.min(reste, 30) * 1000 + 1000));
+  }
+}
 
 /** Nettoyage en cas d'échec : un revendeur jetable ne doit pas rester autorisé. */
 const nettoyages: { libelle: string; action: () => Promise<unknown> }[] = [];
@@ -278,8 +397,8 @@ exiger(autreJeton.corps.concordant === false, "un autre identifiant ne concorde 
 const sansJeton = await service.statut(imei);
 exiger(JSON.stringify(sansJeton.corps) === '{"statut":"actif"}', "sans identifiant fourni, la réponse ne contient que le statut");
 
-etape("Déploiement du compte du vendeur par la fabrique Safe");
-const donneesFabrique = donneesDeploiement(passkeyVendeur, 0n);
+etape("Déploiement du compte du vendeur par la fabrique Safe, avec ses gardiens");
+const donneesFabrique = donneesDeploiement(passkeyVendeur, 0n, recuperationVendeur);
 consigner(
   await editeur.envoyer(SAFE_PROXY_FACTORY_141, donneesFabrique),
   SAFE_PROXY_FACTORY_141,
@@ -287,6 +406,22 @@ consigner(
   "createProxyWithNonce(address,bytes,uint256)",
 );
 exiger(await attendre(() => client.getCode({ address: compteVendeur }), (c) => !!c), "compte du vendeur déployé à l'adresse prévue");
+const gardiensInscrits = await attendre(
+  () => client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "getGuardians", args: [compteVendeur] }),
+  (g) => g.length === 3,
+);
+const seuilInscrit = await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "threshold", args: [compteVendeur] });
+exiger(
+  (await client.readContract({ address: compteVendeur, abi: ABI_SAFE, functionName: "isModuleEnabled", args: [MODULE] })) &&
+    recuperationVendeur.gardiens.every((g) => gardiensInscrits.some((i) => isAddressEqual(i, g))) &&
+    seuilInscrit === 2n,
+  "module de récupération activé ; gardiens inscrits : proche, appareil de secours, service de l'éditeur ; seuil 2",
+);
+const proprietairesInitiaux = await lireProprietaires(compteVendeur);
+exiger(
+  proprietairesInitiaux.length === 1 && isAddressEqual(proprietairesInitiaux[0]!, WEBAUTHN_SHARED_SIGNER_021),
+  "seul propriétaire : la passkey du vendeur (signataire partagé WebAuthn)",
+);
 
 etape("Le vendeur lit son attestation sur IPFS et la déchiffre ; un tiers ne le peut pas");
 const lue = await ipfs.lire(cid);
@@ -302,13 +437,172 @@ try {
 }
 exiger(refusTiers, "un tiers (autre clé X25519) ne déchiffre pas");
 
-etape("CU1 — le vendeur prouve sa possession et révèle les seuls champs demandés");
+etape("Le vendeur sauvegarde la clé de son attestation auprès de ses gardiens");
+const compteCaip = `eip155:${CHAINE}:${compteVendeur}`;
+const parts = await partager({
+  graine: graineVendeur,
+  compte: compteCaip,
+  gardiens: [
+    await clePubliqueChiffrement(cleChiffrementProche),
+    await clePubliqueChiffrement(cleChiffrementSecours),
+    await clePubliqueChiffrement(cleChiffrementService),
+  ],
+  seuil: SEUIL_GARDIENS,
+});
+const texteParts = JSON.stringify(parts);
+exiger(
+  parts.length === 3 && parts.every((p) => p.seuil === 2 && p.compte === compteCaip) &&
+    !texteParts.includes(Buffer.from(graineVendeur).toString("base64url")),
+  "graine de la clé X25519 partagée en 3 parts (seuil 2), chacune scellée pour son gardien, rien en clair",
+);
+graineVendeur.fill(0);
+exiger(
+  parts[0]!.clePublique === (await clePubliqueBase64(cleChiffrementVendeur)),
+  "chaque part porte la clé publique attendue, pour contrôler la reconstitution",
+);
+
+etape("Demande de récupération frauduleuse : le vendeur l'annule pendant le délai de garde");
+// Le proche n'a encore jamais utilisé son compte : le relais le déploie (fabrique, sans permission).
+const donneesProche = donneesDeploiement(passkeyProche, 0n);
+await relayer(SAFE_PROXY_FACTORY_141, donneesProche, "createProxyWithNonce(address,bytes,uint256)");
+exiger(await attendre(() => client.getCode({ address: compteProche }), (c) => !!c), "compte du proche (gardien) déployé par le relais");
+const imposteur = await signataire(client, nouvellePasskey());
+const nonceFraude = await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "nonce", args: [compteVendeur] });
+const hFraude = condensatRecuperation({ module: MODULE, chaine: CHAINE, compte: compteVendeur, nouveaux: [imposteur], nonce: nonceFraude });
+exiger(
+  hFraude ===
+    (await client.readContract({
+      address: MODULE,
+      abi: ABI_MODULE_RECUPERATION,
+      functionName: "getRecoveryHash",
+      args: [compteVendeur, [imposteur], 1n, nonceFraude],
+    })),
+  "condensat EIP-712 signé par les gardiens, calculé hors chaîne = celui du module",
+);
+const confirmationsFraude = [await confirmationProche(hFraude), await confirmationService(hFraude)];
+await relayer(
+  MODULE,
+  donneesConfirmer(compteVendeur, [imposteur], nonceFraude, confirmationsFraude, true),
+  "multiConfirmRecovery(address,address[],uint256,uint256,(address,bytes)[],bool)",
+);
+const demandeFraude = await attendre(() => lireDemande(compteVendeur), (d) => d.executableAt > 0n);
+exiger(
+  demandeFraude.executableAt > 0n && isAddressEqual(demandeFraude.newOwners[0]!, imposteur),
+  `deux gardiens trompés (proche, service) : récupération vers l'imposteur lancée, finalisable à ${new Date(Number(demandeFraude.executableAt) * 1000).toISOString()}`,
+);
+// Alerté (événement RecoveryExecuted), le vendeur annule avec sa passkey : transaction Safe
+// signée par lui, relayée par l'éditeur (le paymaster ne sponsorise que le registre).
+const hAnnulation = await condensatTransaction(client, compteVendeur, MODULE, DONNEES_ANNULER);
+await relayer(
+  compteVendeur,
+  donneesTransactionRelayee(MODULE, DONNEES_ANNULER, signatureContrat(signatureWebAuthn(hAnnulation, passkeyVendeur))),
+  "execTransaction(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,bytes)",
+);
+const apresAnnulation = await attendre(() => lireDemande(compteVendeur), (d) => d.executableAt === 0n);
+exiger(apresAnnulation.executableAt === 0n, "demande annulée par le vendeur (transaction Safe signée par sa passkey, relayée)");
+exiger((await refus(MODULE, donneesFinaliser(compteVendeur))).includes("SM: no ongoing recovery"), "plus rien à finaliser (simulation)");
+exiger(
+  (await refus(MODULE, donneesConfirmer(compteVendeur, [imposteur], nonceFraude, confirmationsFraude, true))).includes("SM: invalid nonce"),
+  "les confirmations recueillies ne se rejouent pas (nonce invalidé, simulation)",
+);
+const proprietairesApresFraude = await lireProprietaires(compteVendeur);
+exiger(
+  proprietairesApresFraude.length === 1 && isAddressEqual(proprietairesApresFraude[0]!, WEBAUTHN_SHARED_SIGNER_021),
+  "le vendeur reste seul propriétaire de son compte",
+);
+
+etape("Le vendeur perd son téléphone : deux gardiens lui rendent le contrôle de son compte");
+// La passkey et la clé X25519 du vendeur disparaissent avec le téléphone. Sur le nouveau, une
+// nouvelle passkey ; son signataire WebAuthn propre deviendra propriétaire du compte.
+const passkeyRecuperee = nouvellePasskey();
+const signataireRecupere = await signataire(client, passkeyRecuperee);
+const nonceRecuperation = await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "nonce", args: [compteVendeur] });
+const hRecuperation = condensatRecuperation({
+  module: MODULE,
+  chaine: CHAINE,
+  compte: compteVendeur,
+  nouveaux: [signataireRecupere],
+  nonce: nonceRecuperation,
+});
+const parService = await confirmationService(hRecuperation);
+exiger(
+  (await refus(MODULE, donneesConfirmer(compteVendeur, [signataireRecupere], nonceRecuperation, [parService], true))).includes(
+    "SM: confirmed signatures less than threshold",
+  ),
+  "un seul gardien, le service de l'éditeur, ne peut rien (simulation)",
+);
+await relayer(
+  MODULE,
+  donneesConfirmer(compteVendeur, [signataireRecupere], nonceRecuperation, [await confirmationProche(hRecuperation), parService], true),
+  "multiConfirmRecovery(address,address[],uint256,uint256,(address,bytes)[],bool)",
+);
+const demande = await attendre(() => lireDemande(compteVendeur), (d) => d.executableAt > 0n);
+exiger(
+  demande.guardiansApprovalCount === 2n && isAddressEqual(demande.newOwners[0]!, signataireRecupere),
+  "le proche et le service de l'éditeur confirment : délai de garde lancé",
+);
+exiger(
+  (await refus(MODULE, donneesFinaliser(compteVendeur))).includes("SM: recovery period still pending"),
+  "finalisation refusée avant la fin du délai de garde (simulation)",
+);
+// Le nouvel appareil demande les parts de sa clé : sa clé temporaire, signée par le compte.
+const cleTemporaire = await nouvelleCleChiffrement();
+const clePubliqueTemporaire = await clePubliqueChiffrement(cleTemporaire);
+const demandeRemise: DemandeDeRemise = {
+  compte: compteVendeur,
+  cle: toHex(clePubliqueTemporaire),
+  echeance: BigInt(Math.floor(Date.now() / 1000) + 1800),
+};
+const signatureRemise = signerMessage(condensatRemise(demandeRemise, REGISTRE, CHAINE), compteVendeur, CHAINE, passkeyRecuperee, signataireRecupere);
+exiger(
+  !(await remiseAutorisee(client, REGISTRE, demandeRemise, signatureRemise)),
+  "avant la finalisation, les gardiens refusent de remettre leur part (la nouvelle passkey n'est pas propriétaire)",
+);
+await attendreInstant(demande.executableAt);
+await relayer(MODULE, donneesFinaliser(compteVendeur), "finalizeRecovery(address)");
+await relayer(FABRIQUE_SIGNATAIRES_021, donneesCreerSignataire(passkeyRecuperee), "createSigner(uint256,uint256,uint176)");
+const proprietairesRecuperes = await attendre(
+  () => lireProprietaires(compteVendeur),
+  (p) => p.length === 1 && isAddressEqual(p[0]!, signataireRecupere),
+);
+exiger(
+  proprietairesRecuperes.length === 1 && isAddressEqual(proprietairesRecuperes[0]!, signataireRecupere),
+  "après le délai de garde, la nouvelle passkey est seule propriétaire du compte",
+);
+exiger(await attendre(() => client.getCode({ address: signataireRecupere }), (c) => !!c), "signataire WebAuthn de la nouvelle passkey déployé par le relais");
+resume.signataireRecupere = signataireRecupere;
+exiger((await client.getBalance({ address: compteVendeur })) === 0n, "le vendeur n'a jamais détenu d'ETH : le relais a tout payé");
+
+etape("Le vendeur récupère la clé de son attestation auprès de deux gardiens");
+exiger(
+  await attendre(() => remiseAutorisee(client, REGISTRE, demandeRemise, signatureRemise), (ok) => ok),
+  "la clé temporaire du nouvel appareil est signée par le compte (ERC-1271) : les gardiens remettent leur part",
+);
+const remiseProche = await remettrePart(parts[0]!, cleChiffrementProche, clePubliqueTemporaire);
+const remiseService = await remettrePart(parts[2]!, cleChiffrementService, clePubliqueTemporaire);
+const attenduCle = { compte: compteCaip, clePublique: parts[0]!.clePublique };
+let refusPartSeule = false;
+try {
+  await reconstituer([remiseService], cleTemporaire, attenduCle);
+} catch {
+  refusPartSeule = true;
+}
+exiger(refusPartSeule, "la part du service de l'éditeur, seule, ne reconstitue rien");
+const cleRecuperee = await reconstituer([remiseProche, remiseService], cleTemporaire, attenduCle);
+exiger(
+  (await clePubliqueBase64(cleRecuperee)) === (await clePubliqueBase64(cleChiffrementVendeur)),
+  "parts du proche et du service : même clé X25519 qu'avant la perte, clé privée non extractible",
+);
+const sdJwtRecupere = await dechiffrer(await ipfs.lire(cid), cleRecuperee);
+exiger(sdJwtRecupere === sdJwt, "le vendeur déchiffre de nouveau son attestation, lue sur IPFS");
+
+etape("CU1 — avec sa nouvelle passkey, le vendeur prouve sa possession et révèle les seuls champs demandés");
 const defi = await tirerDefi(client, REGISTRE, idJeton, VERIFICATEUR);
 exiger(isAddressEqual(defi.detenteur, compteVendeur), "défi tiré pour le détenteur lu sur la chaîne");
 // Le vendeur choisit les champs demandés et lie la présentation au défi qu'il signe (0012).
-const presentation = await presenter(sdJwtVendeur, CHAMPS_ACQUEREUR);
+const presentation = await presenter(sdJwtRecupere, CHAMPS_ACQUEREUR);
 const defiVendeur = { ...defi, divulgation: condensatPresentation(presentation) };
-const preuveVendeur = signerMessage(condensat(defiVendeur, REGISTRE, CHAINE), compteVendeur, CHAINE, passkeyVendeur);
+const preuveVendeur = signerMessage(condensat(defiVendeur, REGISTRE, CHAINE), compteVendeur, CHAINE, passkeyRecuperee, signataireRecupere);
 // L'acquéreur recalcule lui-même le condensat de la présentation reçue.
 const defiRecu = { ...defi, divulgation: condensatPresentation(presentation) };
 exiger((await verifier(client, REGISTRE, defiRecu, preuveVendeur)) === "valide", "preuve du vendeur valide, présentation liée au défi (ERC-1271, viem)");
@@ -322,23 +616,38 @@ exiger(
   `révélés : ${CHAMPS_ACQUEREUR.join(", ")} ; ni IMEI, ni acheteur, ni prix`,
 );
 exiger(verifiee.attestation.facture?.numero === attestation.facture.numero, "référence de la FNE révélée et signée par le revendeur (0009)");
-const presentationElargie = await presenter(sdJwtVendeur, [...CHAMPS_ACQUEREUR, "prix"]);
+const presentationElargie = await presenter(sdJwtRecupere, [...CHAMPS_ACQUEREUR, "prix"]);
 exiger(
   (await verifier(client, REGISTRE, { ...defi, divulgation: condensatPresentation(presentationElargie) }, preuveVendeur)) === "signature_invalide",
   "une autre présentation ne vaut pas avec cette signature",
 );
 const preuveIntrus = signerMessage(condensat(defiVendeur, REGISTRE, CHAINE), compteVendeur, CHAINE, passkeyIntrus);
 exiger((await verifier(client, REGISTRE, defiRecu, preuveIntrus)) === "signature_invalide", "preuve d'une autre passkey refusée");
+const preuveAnciennePasskey = signerMessage(condensat(defiVendeur, REGISTRE, CHAINE), compteVendeur, CHAINE, passkeyVendeur);
+exiger(
+  (await verifier(client, REGISTRE, defiRecu, preuveAnciennePasskey)) === "signature_invalide",
+  "l'ancienne passkey (téléphone perdu) ne prouve plus rien",
+);
 
-/** Construit, fait sponsoriser, signe avec la passkey et soumet une opération ; exige son succès. */
-async function executer(p: Passkey, compte: Address, donnees: Hex, gazAppel: bigint): Promise<void> {
+/**
+ * Construit, fait sponsoriser, signe avec la passkey et soumet une opération ; exige son succès.
+ * `signataire` : signataire WebAuthn propriétaire (le partagé par défaut, le propre à la passkey
+ * après une récupération) ; `recuperation` : gardiens inscrits si l'opération déploie le compte.
+ */
+async function executer(
+  p: Passkey,
+  compte: Address,
+  donnees: Hex,
+  gazAppel: bigint,
+  options: { signataire?: Address; recuperation?: Recuperation } = {},
+): Promise<void> {
   const deploiement = !(await client.getCode({ address: compte }));
   const nonce = await client.readContract({ address: ENTRY_POINT_V07, abi: ABI_POINT_ENTREE, functionName: "getNonce", args: [compte, 0n] });
   const { baseFeePerGas } = await client.getBlock();
   const op = operation({
     compte,
     nonce,
-    codeInit: deploiement ? initCode(p, 0n) : "0x",
+    codeInit: deploiement ? initCode(p, 0n, options.recuperation) : "0x",
     cible: REGISTRE,
     donnees,
     gazVerification: deploiement ? GAZ.validationDeploiement : GAZ.validation,
@@ -349,7 +658,7 @@ async function executer(p: Passkey, compte: Address, donnees: Hex, gazAppel: big
   op.paymasterAndData = entetePaymaster(PAYMASTER, GAZ.paymaster, 0n);
   const aSigner = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "condensatASigner", args: [op, 0, 0] });
   op.paymasterAndData = concat([op.paymasterAndData, toHex(0, { size: 6 }), toHex(0, { size: 6 }), await editeur.signerCondensat(aSigner)]);
-  op.signature = await signerOperation(client, op, p);
+  op.signature = await signerOperation(client, op, p, options.signataire);
 
   const donneesLot = encodeFunctionData({ abi: ABI_POINT_ENTREE, functionName: "handleOps", args: [[op], editeur.adresse] });
   const hash = await editeur.envoyer(ENTRY_POINT_V07, donneesLot);
@@ -369,12 +678,13 @@ async function executer(p: Passkey, compte: Address, donnees: Hex, gazAppel: big
   exiger(evenement?.eventName === "UserOperationEvent" && evenement.args.success, `opération ERC-4337${deploiement ? " (avec déploiement du compte)" : ""} réussie, payée par le paymaster`);
 }
 
-etape("CU2 — cession sponsorisée du vendeur vers l'acquéreur");
+etape("CU2 — cession sponsorisée du vendeur vers l'acquéreur, signée par sa nouvelle passkey");
 await executer(
-  passkeyVendeur,
+  passkeyRecuperee,
   compteVendeur,
   encodeFunctionData({ abi: ABI_REGISTRE, functionName: "transferFrom", args: [compteVendeur, compteAcquereur, idJeton] }),
   GAZ.transfert,
+  { signataire: signataireRecupere },
 );
 const nouveauDetenteur = await attendre(
   () => client.readContract({ address: REGISTRE, abi: ABI_REGISTRE, functionName: "ownerOf", args: [idJeton] }),
@@ -393,6 +703,16 @@ await executer(
   compteAcquereur,
   encodeFunctionData({ abi: ABI_REGISTRE, functionName: "modifierStatut", args: [idJeton, 1] }),
   GAZ.statut,
+  { recuperation: recuperationAcquereur },
+);
+const gardiensAcquereur = await attendre(
+  () => client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "getGuardians", args: [compteAcquereur] }),
+  (g) => g.length === 3,
+);
+exiger(
+  gardiensAcquereur.length === 3 &&
+    (await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "threshold", args: [compteAcquereur] })) === 2n,
+  "la première opération de l'acquéreur a aussi inscrit ses trois gardiens (seuil 2)",
 );
 const apresVol = await attendre(() => service.statut(imei), (r) => r.corps.statut === "vole");
 exiger(apresVol.corps.statut === "vole", "consultation par IMEI : « volé »");
@@ -469,6 +789,9 @@ writeFileSync(
       revendeur: revendeur.address,
       compteVendeur,
       compteAcquereur,
+      moduleRecuperation: MODULE,
+      gardiensVendeur: recuperationVendeur.gardiens,
+      gardiensAcquereur: recuperationAcquereur.gardiens,
       imeiFictif: imei,
       ...resume,
       reussi: echec === null,

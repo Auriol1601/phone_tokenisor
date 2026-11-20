@@ -139,7 +139,8 @@ passkey simulée n'a pas été conservée. Les limites d'exécution sont désorm
 - La **récupération par gardiens** (décision [0002](0002-detention-des-cles.md)) : le
   signataire partagé WebAuthn n'accepte qu'une passkey par compte ; une seconde passkey ou
   des gardiens passent par d'autres propriétaires (signataire WebAuthn par passkey) ou par
-  un module de récupération.
+  un module de récupération. Démontrée le 2026-11-20 : module de récupération de Candide et
+  signataire WebAuthn propre à la nouvelle passkey, voir [0015](0015-recuperation-par-gardiens.md).
 - La soumission par un **bundler public**, qui vérifie les règles ERC-7562 que le
   bundler de l'éditeur n'applique pas.
 - Le **service de sponsoring** et ses quotas (0008).

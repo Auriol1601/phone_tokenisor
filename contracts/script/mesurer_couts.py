@@ -51,6 +51,13 @@ ETIQUETTES = {
     "detruire(uint256)": "Destruction",
     "revoquerRevendeur(address)": "Révocation d'un revendeur",
     "createProxyWithNonce(address,bytes,uint256)": "Déploiement d'un compte Safe (fabrique)",
+    # Récupération par gardiens (décision 0015) : transactions relayées.
+    "multiConfirmRecovery(address,address[],uint256,uint256,(address,bytes)[],bool)":
+        "Récupération : confirmations de 2 gardiens + lancement du délai",
+    "finalizeRecovery(address)": "Récupération : finalisation (nouvelle passkey propriétaire)",
+    "createSigner(uint256,uint256,uint176)": "Déploiement du signataire WebAuthn d'une passkey",
+    "execTransaction(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,bytes)":
+        "Annulation d'une récupération (transaction Safe relayée)",
 }
 
 

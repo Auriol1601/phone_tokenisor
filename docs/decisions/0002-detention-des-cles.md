@@ -24,7 +24,8 @@ jamais le faire seul.
   à signer, pas à déchiffrer. Elle est stockée dans le trousseau sécurisé du téléphone et
   couverte par le mécanisme de récupération.
 
-Mise en œuvre cryptographique : voir [0006](0006-attestation.md).
+Mise en œuvre cryptographique : voir [0006](0006-attestation.md). Récupération du compte et
+de la clé de chiffrement par les gardiens : voir [0015](0015-recuperation-par-gardiens.md).
 
 ## Conséquences
 

@@ -12,14 +12,23 @@ la phase 1 :
 4. il émet le jeton, avec le CID de l'attestation, vers le compte Safe du vendeur, pas encore
    déployé ;
 5. CU2 — l'acquéreur consulte l'IMEI (statut, concordance du jeton présenté) ;
-6. le compte du vendeur est déployé ;
+6. le compte du vendeur est déployé avec ses trois gardiens : un proche, un appareil de
+   secours, le service de récupération de l'éditeur ([0015](../docs/decisions/0015-recuperation-par-gardiens.md)) ;
 7. le vendeur lit son attestation sur IPFS et la déchiffre ; un tiers ne le peut pas ;
-8. CU1 — le vendeur prouve sa possession et ne révèle que les champs demandés ; l'acquéreur
-   vérifie la preuve (ERC-1271) et la présentation (signature du revendeur, CID) ;
-9. CU2 — cession sponsorisée vers le compte de l'acquéreur ;
-10. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte) ; sans le
-    propriétaire, le revendeur transmet IMEI et numéro de série par divulgation sélective ;
-11. le revendeur est révoqué : le service refuse son jeton d'API ; l'attestation reste
+8. il sauvegarde la clé de son attestation auprès de ses gardiens (partage 2 sur 3) ;
+9. une récupération frauduleuse, confirmée par deux gardiens trompés, est annulée par le
+   vendeur pendant le délai de garde ;
+10. le vendeur perd son téléphone : un gardien seul est refusé ; le proche et le service lui
+    rendent le contrôle du compte avec une nouvelle passkey, après le délai de garde
+    (3 minutes sur le testnet) ;
+11. il récupère la clé de son attestation auprès de deux gardiens ;
+12. CU1 — avec sa nouvelle passkey, le vendeur prouve sa possession et ne révèle que les
+    champs demandés ; l'acquéreur vérifie la preuve (ERC-1271) et la présentation ;
+13. CU2 — cession sponsorisée vers le compte de l'acquéreur ;
+14. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte et inscrit ses
+    gardiens) ; sans le propriétaire, le revendeur transmet IMEI et numéro de série par
+    divulgation sélective ;
+15. le revendeur est révoqué : le service refuse son jeton d'API ; l'attestation reste
     vérifiable avec la clé en vigueur à l'émission.
 
 | Fichier | Rôle |
@@ -27,6 +36,7 @@ la phase 1 :
 | [src/scenario.ts](src/scenario.ts) | Déroulé, contrôles, journal, nettoyage en cas d'échec |
 | [src/safe-passkey.ts](src/safe-passkey.ts) | Compte Safe + passkey simulée (portage de `CompteSafePasskey.sol`) |
 | [src/preuve.ts](src/preuve.ts) | Défi EIP-712 et vérification de la preuve de possession (décision 0012) |
+| [src/recuperation.ts](src/recuperation.ts) | Récupération par gardiens : module Candide, signataire de la nouvelle passkey, transactions Safe relayées, remise des parts de la clé (décision 0015) |
 | [src/administrateur.ts](src/administrateur.ts) | Opérations de l'éditeur par `cast` et son keystore |
 | [src/service.ts](src/service.ts) | Client du service de consultation, jetons d'API |
 | [../attestation/](../attestation/README.md) | Attestation : SD-JWT, chiffrement, IPFS, vérification (décision 0006) |

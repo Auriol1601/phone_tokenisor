@@ -78,6 +78,7 @@ const ABI_SAFE = parseAbi([
 ]);
 const ABI_MODULE_SETUP = parseAbi(["function enableModules(address[] modules)"]);
 const ABI_MULTISEND = parseAbi(["function multiSend(bytes transactions)"]);
+const ABI_GARDIENS = parseAbi(["function addGuardianWithThreshold(address guardian, uint256 threshold)"]);
 
 export interface ClePublique {
   x: bigint;
@@ -115,14 +116,25 @@ export function verificateurs(): bigint {
 }
 
 /**
- * Données d'initialisation du Safe : propriétaire unique = signataire partagé WebAuthn
- * configuré avec la passkey, module 4337 activé et gestionnaire de repli.
+ * Récupération par gardiens (décision 0015) : module de récupération à activer, gardiens et
+ * seuil inscrits dès la création du compte.
  */
-export function initialiseur(p: ClePublique): Hex {
+export interface Recuperation {
+  module: Address;
+  gardiens: Address[];
+  seuil: number;
+}
+
+/**
+ * Données d'initialisation du Safe : propriétaire unique = signataire partagé WebAuthn
+ * configuré avec la passkey, module 4337 activé et gestionnaire de repli ; en option, module
+ * de récupération activé et gardiens inscrits.
+ */
+export function initialiseur(p: ClePublique, recuperation?: Recuperation): Hex {
   const activerModule = encodeFunctionData({
     abi: ABI_MODULE_SETUP,
     functionName: "enableModules",
-    args: [[SAFE_4337_MODULE_030]],
+    args: [recuperation ? [SAFE_4337_MODULE_030, recuperation.module] : [SAFE_4337_MODULE_030]],
   });
   const configurerPasskey = encodeFunctionData({
     abi: ABI_SIGNATAIRE_PARTAGE,
@@ -130,13 +142,26 @@ export function initialiseur(p: ClePublique): Hex {
     args: [{ x: p.x, y: p.y, verifiers: verificateurs() }],
   });
   // MultiSend : opération (1 = appel délégué) ‖ cible ‖ valeur ‖ longueur ‖ données.
-  const transactions = encodePacked(
+  let transactions = encodePacked(
     ["uint8", "address", "uint256", "uint256", "bytes", "uint8", "address", "uint256", "uint256", "bytes"],
     [
       1, SAFE_MODULE_SETUP_030, 0n, BigInt(size(activerModule)), activerModule,
       1, WEBAUTHN_SHARED_SIGNER_021, 0n, BigInt(size(configurerPasskey)), configurerPasskey,
     ],
   );
+  // Gardiens (décision 0015) : appels simples du module, que le MultiSend, exécuté par appel
+  // délégué, fait au nom du compte. Le seuil croît avec le nombre de gardiens inscrits.
+  for (const [i, gardien] of (recuperation?.gardiens ?? []).entries()) {
+    const ajout = encodeFunctionData({
+      abi: ABI_GARDIENS,
+      functionName: "addGuardianWithThreshold",
+      args: [gardien, BigInt(Math.min(i + 1, recuperation!.seuil))],
+    });
+    transactions = concat([
+      transactions,
+      encodePacked(["uint8", "address", "uint256", "uint256", "bytes"], [0, recuperation!.module, 0n, BigInt(size(ajout)), ajout]),
+    ]);
+  }
   return encodeFunctionData({
     abi: ABI_SAFE,
     functionName: "setup",
@@ -154,8 +179,8 @@ export function initialiseur(p: ClePublique): Hex {
 }
 
 /** Adresse du compte, connue avant son déploiement (CREATE2). */
-export function adresse(p: ClePublique, sel: bigint, codeProxy: Hex): Address {
-  const salt = keccak256(encodePacked(["bytes32", "uint256"], [keccak256(initialiseur(p)), sel]));
+export function adresse(p: ClePublique, sel: bigint, codeProxy: Hex, recuperation?: Recuperation): Address {
+  const salt = keccak256(encodePacked(["bytes32", "uint256"], [keccak256(initialiseur(p, recuperation)), sel]));
   return getContractAddress({
     opcode: "CREATE2",
     from: SAFE_PROXY_FACTORY_141,
@@ -170,17 +195,17 @@ export async function codeProxy(client: PublicClient): Promise<Hex> {
 }
 
 /** Appel de la fabrique qui déploie le compte. */
-export function donneesDeploiement(p: ClePublique, sel: bigint): Hex {
+export function donneesDeploiement(p: ClePublique, sel: bigint, recuperation?: Recuperation): Hex {
   return encodeFunctionData({
     abi: ABI_FABRIQUE,
     functionName: "createProxyWithNonce",
-    args: [SAFE_L2_141, initialiseur(p), sel],
+    args: [SAFE_L2_141, initialiseur(p, recuperation), sel],
   });
 }
 
 /** `initCode` ERC-4337 : la première opération déploie le compte. */
-export function initCode(p: ClePublique, sel: bigint): Hex {
-  return concat([SAFE_PROXY_FACTORY_141, donneesDeploiement(p, sel)]);
+export function initCode(p: ClePublique, sel: bigint, recuperation?: Recuperation): Hex {
+  return concat([SAFE_PROXY_FACTORY_141, donneesDeploiement(p, sel, recuperation)]);
 }
 
 // --- Opérations ---
@@ -222,9 +247,16 @@ export function entetePaymaster(paymaster: Address, gazVerification: bigint, gaz
 
 /**
  * Signe l'opération avec la passkey, au format du module Safe 4337 et du signataire
- * partagé WebAuthn. À appeler en dernier : le condensat couvre `paymasterAndData`.
+ * WebAuthn propriétaire du compte : le signataire partagé par défaut, le signataire propre à
+ * la passkey après une récupération (décision 0015). À appeler en dernier : le condensat
+ * couvre `paymasterAndData`.
  */
-export async function signerOperation(client: PublicClient, op: OperationUtilisateur, p: Passkey): Promise<Hex> {
+export async function signerOperation(
+  client: PublicClient,
+  op: OperationUtilisateur,
+  p: Passkey,
+  signataire: Address = WEBAUTHN_SHARED_SIGNER_021,
+): Promise<Hex> {
   // Le module lit validAfter et validUntil dans les 12 premiers octets de la signature.
   const defi = await client.readContract({
     address: SAFE_4337_MODULE_030,
@@ -233,7 +265,7 @@ export async function signerOperation(client: PublicClient, op: OperationUtilisa
     args: [{ ...op, signature: toHex(new Uint8Array(12)) }],
   });
   // validAfter = validUntil = 0 : sans limite de validité.
-  return concat([toHex(0, { size: 6 }), toHex(0, { size: 6 }), signatureContrat(signatureWebAuthn(defi, p))]);
+  return concat([toHex(0, { size: 6 }), toHex(0, { size: 6 }), signatureContrat(signatureWebAuthn(defi, p), signataire)]);
 }
 
 /** Assertion WebAuthn simulée sur `defi`, encodée pour la bibliothèque WebAuthn de Safe. */
@@ -251,10 +283,10 @@ export function signatureWebAuthn(defi: Hex, p: Passkey): Hex {
 }
 
 /** Signature de contrat Safe (v = 0) : r = signataire, s = position, puis l'assertion. */
-export function signatureContrat(assertion: Hex): Hex {
+export function signatureContrat(assertion: Hex, signataire: Address = WEBAUTHN_SHARED_SIGNER_021): Hex {
   return encodePacked(
     ["bytes32", "uint256", "uint8", "uint256", "bytes"],
-    [pad(WEBAUTHN_SHARED_SIGNER_021), 65n, 0, BigInt(size(assertion)), assertion],
+    [pad(signataire), 65n, 0, BigInt(size(assertion)), assertion],
   );
 }
 
@@ -275,6 +307,12 @@ export function messageSafe(condensat: Hex, compte: Address, chaine: number): He
 }
 
 /** Signature ERC-1271 du compte sur `condensat`, produite par la passkey. */
-export function signerMessage(condensat: Hex, compte: Address, chaine: number, p: Passkey): Hex {
-  return signatureContrat(signatureWebAuthn(messageSafe(condensat, compte, chaine), p));
+export function signerMessage(
+  condensat: Hex,
+  compte: Address,
+  chaine: number,
+  p: Passkey,
+  signataire: Address = WEBAUTHN_SHARED_SIGNER_021,
+): Hex {
+  return signatureContrat(signatureWebAuthn(messageSafe(condensat, compte, chaine), p), signataire);
 }
