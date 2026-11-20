@@ -1,0 +1,19 @@
+# Phase 1 : testnet uniquement. Voir README.md.
+services:
+  consultation:
+    build: .
+    image: phonetok-consultation:phase1
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      REGISTRE: "0x43bb930C544036027269B5Fb706b0088389D3524"
+      URL_NOEUD: "https://sepolia-rollup.arbitrum.io/rpc"
+      LIMITE_CLIENT: "10"
+      LIMITE_TOTALE: "600"
+    volumes:
+      - coffre:/var/lib/softhsm
+      - audit:/var/log/consultation
+
+volumes:
+  coffre:
+  audit:

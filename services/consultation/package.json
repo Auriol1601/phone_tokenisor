@@ -1,0 +1,23 @@
+{
+  "name": "phonetok-consultation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Service de consultation de statut par IMEI : index HMAC à clé non exportable (décisions 0001 et 0013), phase 1",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "demarrer": "node src/serveur.ts",
+    "test": "node --test test/*.test.ts",
+    "verifier-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pkcs11js": "2.1.7",
+    "viem": "2.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

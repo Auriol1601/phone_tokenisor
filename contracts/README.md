@@ -13,6 +13,7 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 | [script/ScenarioCompte.s.sol](script/ScenarioCompte.s.sol) | Même scénario avec des comptes Safe protégés par passkey : sponsorisé, puis mode de repli |
 | [script/PreuvePossession.s.sol](script/PreuvePossession.s.sol) | Preuve de possession (CU1) sur le testnet : jeton émis vers un compte Safe, défi signé par la passkey, vecteur public |
 | [script/verifier_preuve.sh](script/verifier_preuve.sh) | Vérification d'une preuve par un tiers, avec `cast` et un nœud public seulement (décision 0012) |
+| [script/JeuConsultation.s.sol](script/JeuConsultation.s.sol) | Jetons d'IMEI fictifs connus (actif, volé, perdu) pour le service de consultation (décision 0013) |
 | [script/mesurer_couts.py](script/mesurer_couts.py) | Coût réel par transaction (gaz L2, part L1, projection Arbitrum One, dollars) |
 | [test/utils/ImeiFictif.sol](test/utils/ImeiFictif.sol) | Générateur d'IMEI fictifs (préfixe `00`, Luhn) et HMAC de test |
 | [test/utils/CompteSafePasskey.sol](test/utils/CompteSafePasskey.sol) | Compte Safe + passkey simulée : adresse, `initCode`, opérations ERC-4337, signature WebAuthn |

@@ -64,6 +64,15 @@ contract ImeiFictifTest is Test {
         assertTrue(ImeiFictif.hmacTest(imeiA) != ImeiFictif.hmacTest(imeiB));
     }
 
+    /// @notice Vecteur partagé avec le service de consultation (SoftHSM2) et OpenSSL :
+    ///         services/consultation/test/vecteur.ts (décision 0013).
+    function test_VecteurPartageAvecLeServiceDeConsultation() public pure {
+        assertTrue(ImeiFictif.estValide("002611200000018"));
+        assertEq(
+            ImeiFictif.hmacTest("002611200000018"), 0xaa4e693d73dc8062635a5ded932f60c02187f3e070dc34fe056d0f714c39c8b1
+        );
+    }
+
     function _luhn(string memory corps) private pure returns (bytes1) {
         return ImeiFictif.chiffreLuhn(bytes(corps));
     }

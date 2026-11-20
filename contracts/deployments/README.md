@@ -25,6 +25,11 @@ public — jeton n° 4 détenu par le compte Safe `0x668ff11cA68a180C24ed46c8266
 défi EIP-712 et signature ERC-1271 de sa passkey simulée (non conservée), plus une signature
 d'une autre passkey qui doit être refusée. Vérification : `sh script/verifier_preuve.sh`.
 
+**Consultation par IMEI** ([script/JeuConsultation.s.sol](../script/JeuConsultation.s.sol),
+décision 0013) : [consultation-421614.json](consultation-421614.json) — IMEI fictifs connus
+des jetons n° 5 (actif), 6 (volé) et 7 (perdu), et un IMEI non tokénisé. HMAC par le pepper
+de test public. Service : [services/consultation/](../../services/consultation/README.md).
+
 Rôles sur Arbitrum Sepolia : `DEFAULT_ADMIN_ROLE`, `GESTIONNAIRE_REVENDEURS` et
 `METTEUR_A_JOUR` sont détenus par une seule adresse de testnet,
 `0x267341DB1EE209465dC285e894a13BF847274391` (keystore Foundry `phonetok-sepolia`, hors
