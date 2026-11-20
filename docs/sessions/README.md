@@ -15,6 +15,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 | 2026-11-18 | Déploiement du registre sur Arbitrum Sepolia et coût réel (phase 1) | [2026-11-18-deploiement-sepolia.md](2026-11-18-deploiement-sepolia.md) |
 | 2026-11-18 → 2026-11-19 | Compte ERC-4337 protégé par passkey et paymaster sur Arbitrum Sepolia (phase 1) | [2026-11-18-compte-passkey-paymaster.md](2026-11-18-compte-passkey-paymaster.md) |
 | 2026-11-19 | Preuve de possession (CU1) par le compte Safe protégé par passkey (phase 1) | [2026-11-19-preuve-de-possession.md](2026-11-19-preuve-de-possession.md) |
+| 2026-11-20 | Consultation de statut par IMEI, pepper dans un coffre PKCS#11 (phase 1) | [2026-11-20-consultation-imei.md](2026-11-20-consultation-imei.md) |
 
 ## Modèle
 
