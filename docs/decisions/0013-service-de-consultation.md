@@ -116,4 +116,6 @@ de jeton.**
   (0001). Ce service doit être réservé aux revendeurs authentifiés (rôle `REVENDEUR`),
   sinon il deviendrait un oracle d'énumération. Fait : voir
   [0014](0014-emission-authentifiee-et-scenario.md).
-- Conservation du journal d'audit et base légale (ARTCI).
+- Conservation du journal d'audit et base légale (ARTCI) : proposées en
+  [0016](0016-donnees-personnelles-du-pilote.md) (3 ans, exécution du service), qui fixe aussi
+  l'hébergement (cloud hors CEDEAO).

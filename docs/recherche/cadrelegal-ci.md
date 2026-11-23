@@ -1,7 +1,7 @@
 # Cadre légal — Côte d'Ivoire (pays pilote)
 
 > Note de recherche. Alimente la [constitution](../../constitutions/mission.md) (art. 7,
-> règles 5 et 7) et les [dossiers de décision](../decisions/README.md) 0004, 0009 et 0010.
+> règles 5 et 7) et les [dossiers de décision](../decisions/README.md) 0004, 0009, 0010 et 0016.
 >
 > **Avertissement** : cette note est une analyse technique préparatoire, établie à partir de
 > sources publiques consultées en novembre 2026. Elle **doit être validée par un juriste**
@@ -63,6 +63,15 @@
   être informés de ce qui les concerne.
 - Quelle que soit la base retenue, l'utilisateur est informé clairement de ce qui ne
   pourra jamais être effacé.
+
+**Instruction du dossier (2026-11-23)** : inventaire des traitements et qualification de la
+blockchain et d'IPFS dans [donnees-personnelles-ci.md](donnees-personnelles-ci.md) ; trame du
+dossier, pièces, analyse d'impact et questions au juriste dans [dossier-artci.md](dossier-artci.md) ;
+base légale, hébergement, durées et correspondant proposés en
+[0016](../decisions/0016-donnees-personnelles-du-pilote.md). Constats nouveaux : la
+publication sur la chaîne relève de l'**autorisation** (transfert vers un pays tiers, art. 7
+et 26), que le correspondant ne dispense pas (art. 6) ; le silence de l'ARTCI vaut rejet
+(art. 11) ; le dépôt se fait sur la plateforme **CERTINUM** depuis juillet 2026.
 
 **Données de la preuve de concept**
 - La phase 1 n'utilise que des **données fictives** : IMEI générés avec un chiffre de
@@ -153,12 +162,20 @@ judiciaire passe par le revendeur émetteur, désigné par le jeton. Durée et a
 
 - [ ] Faire valider cette note par un **juriste ivoirien** (données personnelles,
   crypto-actifs, statut de l'attestation).
-- [ ] Préparer le **dossier ARTCI** : formalités préalables, analyse d'impact, demande
-  d'autorisation de transfert, en y traitant explicitement la blockchain publique et
-  IPFS (§2).
-- [ ] Désigner le **correspondant à la protection des données**.
-- [ ] Choisir l'**hébergement** des services centralisés : en CEDEAO, ou hors CEDEAO avec
-  autorisation (§2).
+- [x] Préparer la trame du **dossier ARTCI** : inventaire, qualification de la blockchain et
+  d'IPFS, régime, pièces, analyse d'impact, questions au juriste
+  ([dossier-artci.md](dossier-artci.md), 2026-11-23).
+- [x] Proposer la **base légale**, l'**hébergement**, les **durées** et le **correspondant**
+  ([0016](../decisions/0016-donnees-personnelles-du-pilote.md), Proposé).
+- [ ] Fixer le statut de l'éditeur en Côte d'Ivoire (personne morale ou représentant,
+  signataire de nationalité ivoirienne).
+- [ ] Mandater le juriste ivoirien sur les questions de [dossier-artci.md](dossier-artci.md) § 5.
+- [ ] Désigner le **correspondant** externe et l'inscrire au fichier national.
+- [ ] Déposer une **demande d'avis** à l'ARTCI sur la blockchain et IPFS.
+- [ ] Choisir le fournisseur cloud, la région et le coffre ; contrats de sous-traitance.
+- [ ] Rédiger CGU, notice, case d'acceptation, procédure des droits, contrat revendeur.
+- [ ] Déposer le dossier sur CERTINUM (mise en conformité et transfert hors CEDEAO) ;
+  attendre l'autorisation avant toute donnée réelle.
 - [ ] Vérifier les **API de la plateforme FNE** (§3).
 - [ ] Vérifier les modalités d'**achat d'ETH par l'éditeur** dans l'UEMOA (§5).
 

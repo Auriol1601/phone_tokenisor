@@ -32,5 +32,5 @@ L'application propriétaire sert aussi d'application de vérification pour l'acq
 
 ## Conséquences
 
-- L'hébergement de l'API, du service de consultation et du KMS reste une question ouverte,
-  liée au cadre légal (voir [README](README.md#questions-ouvertes)).
+- Hébergement de l'API, du service de consultation et du coffre : cloud hors CEDEAO, avec
+  autorisation de l'ARTCI, proposé en [0016](0016-donnees-personnelles-du-pilote.md).

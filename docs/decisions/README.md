@@ -35,6 +35,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0013](0013-service-de-consultation.md) | Service de consultation par IMEI : coffre PKCS#11, réponse minimale | Accepté |
 | [0014](0014-emission-authentifiee-et-scenario.md) | Émission authentifiée par jeton d'API, scénario de bout en bout du jalon 1 → 2 | Accepté |
 | [0015](0015-recuperation-par-gardiens.md) | Récupération par gardiens : module Candide audité, gardiens 2 sur 3, délai de garde, graine de la clé de chiffrement partagée entre les gardiens | Accepté |
+| [0016](0016-donnees-personnelles-du-pilote.md) | Données personnelles du pilote : exécution du service avec acceptation expresse, cloud hors CEDEAO autorisé par l'ARTCI, journaux 3 ans, correspondant externe | Proposé — à valider par le juriste |
 
 ## Questions ouvertes
 
@@ -46,10 +47,6 @@ Elles n'ont pas encore de dossier. Chacune en recevra un quand elle sera instrui
   comptes vérifiés ?
 - **Modèle économique** après la phase gratuite : abonnement revendeur ou prix par émission ?
 - **Rotation du pepper** compatible avec les HMAC inscrits sur la chaîne.
-- **Hébergement** des services centralisés : en CEDEAO, ou hors CEDEAO avec autorisation de
-  l'ARTCI (voir [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §2).
-- **Base légale du traitement** : exécution du service ou consentement (voir
-  [cadrelegal-ci.md](../recherche/cadrelegal-ci.md) §2).
 
 ## Modèle
 
