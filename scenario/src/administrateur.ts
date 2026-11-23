@@ -28,14 +28,20 @@ export class Administrateur {
     this.adresse = adresse;
   }
 
-  static async ouvrir(rpc: string): Promise<Administrateur> {
+  /**
+   * Ouvre un compte du keystore de Foundry : par défaut celui de l'éditeur (`COMPTE_FOUNDRY`,
+   * `FICHIER_MDP`), sinon le compte nommé, avec `~/.foundry/<nom>.mdp` comme mot de passe.
+   */
+  static async ouvrir(rpc: string, nom?: string): Promise<Administrateur> {
     const cast = process.env.CAST ?? "cast";
-    const compte = [
-      "--account",
-      process.env.COMPTE_FOUNDRY ?? "phonetok-sepolia",
-      "--password-file",
-      process.env.FICHIER_MDP ?? join(homedir(), ".foundry", "phonetok-sepolia.mdp"),
-    ];
+    const compte = nom
+      ? ["--account", nom, "--password-file", join(homedir(), ".foundry", `${nom}.mdp`)]
+      : [
+          "--account",
+          process.env.COMPTE_FOUNDRY ?? "phonetok-sepolia",
+          "--password-file",
+          process.env.FICHIER_MDP ?? join(homedir(), ".foundry", "phonetok-sepolia.mdp"),
+        ];
     const { stdout } = await executerFichier(cast, ["wallet", "address", ...compte]);
     return new Administrateur(cast, rpc, compte, getAddress(stdout.trim()));
   }

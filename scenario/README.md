@@ -4,8 +4,9 @@ Décision [0014](../docs/decisions/0014-emission-authentifiee-et-scenario.md). U
 processus Node/viem enchaîne, sur l'**état réel** d'Arbitrum Sepolia, toutes les briques de
 la phase 1 :
 
-1. l'éditeur autorise un revendeur jetable, avec sa clé publique ES256, et lui délivre un
-   jeton d'API ;
+1. l'éditeur autorise un revendeur jetable, avec sa clé publique ES256, par sa Safe 2 sur 3
+   (décision [0005](../docs/decisions/0005-contrat-du-registre.md#gouvernance-2026-11-20)),
+   et lui délivre un jeton d'API ;
 2. le revendeur obtient le HMAC de l'IMEI auprès du service de consultation ;
 3. il établit l'attestation d'achat (SD-JWT signé), la chiffre pour le vendeur et pour
    lui-même et la dépose sur IPFS ([0006](../docs/decisions/0006-attestation.md)) ;
@@ -38,6 +39,7 @@ la phase 1 :
 | [src/preuve.ts](src/preuve.ts) | Défi EIP-712 et vérification de la preuve de possession (décision 0012) |
 | [src/recuperation.ts](src/recuperation.ts) | Récupération par gardiens : module Candide, signataire de la nouvelle passkey, transactions Safe relayées, remise des parts de la clé (décision 0015) |
 | [src/administrateur.ts](src/administrateur.ts) | Opérations de l'éditeur par `cast` et son keystore |
+| [src/multisig.ts](src/multisig.ts) | Safe de l'éditeur : transactions signées par ses signataires (keystores de test), relayées par l'éditeur |
 | [src/service.ts](src/service.ts) | Client du service de consultation, jetons d'API |
 | [../attestation/](../attestation/README.md) | Attestation : SD-JWT, chiffrement, IPFS, vérification (décision 0006) |
 | [test/vecteurs.test.ts](test/vecteurs.test.ts) | Le portage reproduit Solidity et la chaîne |
@@ -60,7 +62,8 @@ npm test                       # vecteurs (lecture seule)
 ```
 
 Variables : `ARBITRUM_SEPOLIA_RPC_URL`, `URL_SERVICE` (défaut `http://localhost:8080`),
-`CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `URL_IPFS_API` (défaut `http://127.0.0.1:5001`),
+`CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `COMPTES_SIGNATAIRES` (signataires de la Safe, défaut
+`phonetok-signataire-1,phonetok-signataire-2`, mots de passe dans `~/.foundry/<nom>.mdp`), `URL_IPFS_API` (défaut `http://127.0.0.1:5001`),
 `URL_IPFS_PASSERELLE` (défaut `http://127.0.0.1:8081`).
 
 Données fictives uniquement (art. 7 règle 7). Les clés jetables (revendeur, passkeys) et

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Script, console} from "forge-std/Script.sol";
+import {console} from "forge-std/Script.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {RegistreJetons} from "../src/RegistreJetons.sol";
+import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 
 /// @notice Joue le scénario de bout en bout de la phase 1 sur un registre déployé :
@@ -12,8 +13,9 @@ import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 /// @dev Données exclusivement fictives (constitution, art. 7 règle 7) : IMEI préfixé « 00 »,
 ///      pepper de test public, CID et clé publique fictifs.
 ///
-///      Acteurs : l'adresse qui diffuse (`--account`) détient les rôles d'administration et
-///      approvisionne trois comptes jetables (revendeur, propriétaire 1, propriétaire 2),
+///      Acteurs : l'adresse qui diffuse (`--account`) autorise et révoque le revendeur, en
+///      direct si elle est gestionnaire des revendeurs, sinon par la Safe de l'éditeur (voir
+///      {ScriptEditeur}), et approvisionne trois comptes jetables (revendeur, propriétaire 1, propriétaire 2),
 ///      créés aléatoirement à chaque exécution. Leurs clés ne sont ni affichées ni
 ///      conservées ; le reliquat d'ETH de test qu'ils détiennent est abandonné.
 ///
@@ -23,7 +25,7 @@ import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 ///
 ///      À lancer avec `--slow` : chaque transaction doit être minée avant la suivante, car
 ///      les comptes jetables n'ont de fonds qu'après leur approvisionnement.
-contract Scenario is Script {
+contract Scenario is ScriptEditeur {
     bytes internal constant CLE_PUBLIQUE_FICTIVE = hex"04f1c71f";
     string internal constant CID_FICTIF = "bafkreifictifattestationchiffreephase1";
 
@@ -52,7 +54,7 @@ contract Scenario is Script {
         payable(revendeur.addr).transfer(financement);
         payable(proprietaire1.addr).transfer(financement);
         payable(proprietaire2.addr).transfer(financement);
-        registre.autoriserRevendeur(revendeur.addr, CLE_PUBLIQUE_FICTIVE);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.autoriserRevendeur, (revendeur.addr, CLE_PUBLIQUE_FICTIVE)));
         vm.stopBroadcast();
 
         // 2. Émission vers le propriétaire 1.
@@ -75,7 +77,7 @@ contract Scenario is Script {
 
         // 5. Nettoyage : le revendeur jetable perd son rôle.
         vm.startBroadcast();
-        registre.revoquerRevendeur(revendeur.addr);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.revoquerRevendeur, (revendeur.addr)));
         vm.stopBroadcast();
 
         require(registre.jetonParHmac(hmac) == 0, "HMAC non libere");

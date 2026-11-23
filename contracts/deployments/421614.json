@@ -1,13 +1,25 @@
 {
-  "administrateur": "0x267341DB1EE209465dC285e894a13BF847274391",
+  "administrateur": "0xedA9C667028f2eCda763e4e6CcFb7D5b49390465",
   "chainId": 421614,
+  "delaiTimelock": 300,
   "deployeur": "0x267341DB1EE209465dC285e894a13BF847274391",
   "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
-  "gestionnaireRevendeurs": "0x267341DB1EE209465dC285e894a13BF847274391",
+  "gestionnaireRevendeurs": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
   "horodatage": 1795018366,
-  "implementation": "0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28",
-  "metteurAJour": "0x267341DB1EE209465dC285e894a13BF847274391",
+  "horodatageGouvernance": 1795186333,
+  "implementation": "0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec",
+  "implementationPrecedente": "0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28",
+  "metteurAJour": "0xedA9C667028f2eCda763e4e6CcFb7D5b49390465",
+  "multisig": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
   "paymaster": "0xFFE024B2823915B163f141e2EE8114E61C426085",
   "paymasterSignataire": "0x267341DB1EE209465dC285e894a13BF847274391",
-  "registre": "0x43bb930C544036027269B5Fb706b0088389D3524"
+  "proprietairePaymaster": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "registre": "0x43bb930C544036027269B5Fb706b0088389D3524",
+  "seuil": 2,
+  "signataires": [
+    "0x561Eb65e80C5A0B30A66e08db0a3fC0ea0FAACEb",
+    "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+    "0xc6b64e79fC462a5530e10e0C3e6c7F04352ac5a9"
+  ],
+  "timelock": "0xedA9C667028f2eCda763e4e6CcFb7D5b49390465"
 }

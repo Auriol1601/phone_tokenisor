@@ -60,5 +60,40 @@ contract MiseAJourTest is BaseRegistre {
         );
         vm.prank(metteurAJour);
         registre.upgradeToAndCall(address(v2), "");
+
+        // Irréversible : l'administrateur des rôles ne peut pas le réattribuer (décision 0005).
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, administrateur, role)
+        );
+        vm.prank(administrateur);
+        registre.grantRole(role, metteurAJour);
+    }
+
+    function test_MetteurAJourAutoAdministre() public {
+        bytes32 role = registre.METTEUR_A_JOUR();
+        assertEq(registre.getRoleAdmin(role), role);
+        // Les autres rôles gardent leur administrateur.
+        assertEq(registre.getRoleAdmin(registre.GESTIONNAIRE_REVENDEURS()), registre.DEFAULT_ADMIN_ROLE());
+
+        // DEFAULT_ADMIN_ROLE ne peut ni attribuer ni retirer METTEUR_A_JOUR…
+        vm.startPrank(administrateur);
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, administrateur, role)
+        );
+        registre.grantRole(role, administrateur);
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, administrateur, role)
+        );
+        registre.revokeRole(role, metteurAJour);
+        vm.stopPrank();
+
+        // … seul son détenteur le transmet (en production : une opération du timelock).
+        address successeur = makeAddr("successeur");
+        vm.startPrank(metteurAJour);
+        registre.grantRole(role, successeur);
+        registre.renounceRole(role, metteurAJour);
+        vm.stopPrank();
+        assertTrue(registre.hasRole(role, successeur));
+        assertFalse(registre.hasRole(role, metteurAJour));
     }
 }

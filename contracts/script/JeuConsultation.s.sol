@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Script, console} from "forge-std/Script.sol";
+import {console} from "forge-std/Script.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {RegistreJetons} from "../src/RegistreJetons.sol";
+import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 
 /// @notice Jeu de données pour la consultation par IMEI (décision 0013) : trois jetons
@@ -13,7 +14,7 @@ import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 ///      service de consultation configuré avec `--pepper-de-test`. Un revendeur et un
 ///      détenteur jetables (adresses classiques) ; le revendeur est révoqué à la fin.
 ///      À lancer avec `--slow`.
-contract JeuConsultation is Script {
+contract JeuConsultation is ScriptEditeur {
     bytes internal constant CLE_PUBLIQUE_FICTIVE = hex"04f1c71f";
     string internal constant CID_FICTIF = "bafkreifictifattestationchiffreephase1";
 
@@ -40,7 +41,7 @@ contract JeuConsultation is Script {
         vm.startBroadcast();
         payable(revendeur.addr).transfer(vm.envOr("FINANCEMENT", uint256(0.0001 ether)));
         payable(detenteur.addr).transfer(vm.envOr("FINANCEMENT_DETENTEUR", uint256(0.00004 ether)));
-        registre.autoriserRevendeur(revendeur.addr, CLE_PUBLIQUE_FICTIVE);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.autoriserRevendeur, (revendeur.addr, CLE_PUBLIQUE_FICTIVE)));
         vm.stopBroadcast();
 
         uint256[3] memory ids;
@@ -56,7 +57,7 @@ contract JeuConsultation is Script {
         vm.stopBroadcast();
 
         vm.startBroadcast();
-        registre.revoquerRevendeur(revendeur.addr);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.revoquerRevendeur, (revendeur.addr)));
         vm.stopBroadcast();
 
         string memory o = "jeu";

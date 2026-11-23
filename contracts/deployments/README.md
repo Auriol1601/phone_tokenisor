@@ -6,12 +6,13 @@ transactions détaillées sont dans `broadcast/Deployer.s.sol/<chainId>/`.
 
 | Réseau | chainId | Registre (proxy) | Implémentation | Fichier |
 |---|---|---|---|---|
-| Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code) | [421614.json](421614.json) |
+| Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec`](https://sepolia.arbiscan.io/address/0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec#code) (depuis le 2026-11-20 ; précédente : [`0xeF87…0D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code)) | [421614.json](421614.json) |
 
 **Paymaster** ([script/DeployerPaymaster.s.sol](../script/DeployerPaymaster.s.sol), décision
 0007) : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085#code)
 sur Arbitrum Sepolia, pour le point d'entrée v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
-Signataire du sponsoring et propriétaire : l'adresse de testnet ci-dessous. Code vérifié
+Signataire du sponsoring : l'adresse de testnet ci-dessous ; propriétaire : la Safe de
+l'éditeur depuis le 2026-11-20 (voir Gouvernance). Code vérifié
 sur Arbiscan et Sourcify. Clés `paymaster`, `paymasterSignataire` et `entryPoint` du
 fichier JSON.
 
@@ -30,10 +31,29 @@ décision 0013) : [consultation-421614.json](consultation-421614.json) — IMEI 
 des jetons n° 5 (actif), 6 (volé) et 7 (perdu), et un IMEI non tokénisé. HMAC par le pepper
 de test public. Service : [services/consultation/](../../services/consultation/README.md).
 
-Rôles sur Arbitrum Sepolia : `DEFAULT_ADMIN_ROLE`, `GESTIONNAIRE_REVENDEURS` et
-`METTEUR_A_JOUR` sont détenus par une seule adresse de testnet,
-`0x267341DB1EE209465dC285e894a13BF847274391` (keystore Foundry `phonetok-sepolia`, hors
-dépôt). Code vérifié sur Arbiscan et Sourcify.
+## Gouvernance (décision 0005)
+
+Depuis le 2026-11-20, sur Arbitrum Sepolia :
+
+| Rôle | Détenteur |
+|---|---|
+| `DEFAULT_ADMIN_ROLE`, `METTEUR_A_JOUR` (registre) | timelock [`0xedA9C667028f2eCda763e4e6CcFb7D5b49390465`](https://sepolia.arbiscan.io/address/0xedA9C667028f2eCda763e4e6CcFb7D5b49390465#code) (`TimelockController` d'OpenZeppelin, **délai de 5 minutes** sur le testnet, 7 jours hors testnet), code vérifié sur Arbiscan et Sourcify |
+| `GESTIONNAIRE_REVENDEURS` (registre), propriété du paymaster, proposeur et annulateur du timelock | Safe 2 sur 3 [`0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a`](https://sepolia.arbiscan.io/address/0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a) (Safe v1.4.1) |
+| Exécution des opérations du timelock | tout le monde, après le délai |
+
+Signataires de la Safe : trois keystores de test hors dépôt (`phonetok-signataire-1` à
+`-3`), en tenant lieu des portefeuilles matériels de production. L'adresse de testnet
+`0x267341DB1EE209465dC285e894a13BF847274391` (keystore `phonetok-sepolia`) n'a **plus aucun
+rôle** : elle relaie, sert de bundler et signe le sponsoring. Clés `multisig`, `timelock`,
+`delaiTimelock`, `signataires`, `seuil` du fichier JSON.
+
+**Mise à jour du 2026-11-20** : [mise-a-jour-421614.json](mise-a-jour-421614.json). La Safe
+a programmé `upgradeToAndCall(0x90Da…10Ec)` ; l'exécution anticipée a été refusée ; un tiers
+l'a exécutée après le délai. La nouvelle implémentation rend `METTEUR_A_JOUR`
+auto-administré (gel irréversible).
+
+Avant le 2026-11-20, les trois rôles et la propriété du paymaster étaient détenus par
+l'adresse de testnet.
 
 ## Déploiement abandonné
 

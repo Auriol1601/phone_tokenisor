@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Script, console} from "forge-std/Script.sol";
+import {console} from "forge-std/Script.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {RegistreJetons} from "../src/RegistreJetons.sol";
+import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 import {CompteSafePasskey, ISafeProxyFactory} from "../test/utils/CompteSafePasskey.sol";
 import {PreuvePossession} from "../test/utils/PreuvePossession.sol";
@@ -18,7 +19,7 @@ import {PreuvePossession} from "../test/utils/PreuvePossession.sol";
 /// @dev Données fictives (art. 7 règle 7). Passkeys simulées, ni affichées ni conservées :
 ///      le fichier ne contient que des données publiques. À lancer avec `--slow`.
 ///      Variable facultative : FINANCEMENT (ETH du revendeur jetable, défaut 0,0001 ETH).
-contract PreuvePossessionScript is Script {
+contract PreuvePossessionScript is ScriptEditeur {
     bytes internal constant CLE_PUBLIQUE_FICTIVE = hex"04f1c71f";
     string internal constant CID_FICTIF = "bafkreifictifattestationchiffreephase1";
     string internal constant VERIFICATEUR = "https://verificateur.phonetok.test";
@@ -43,7 +44,7 @@ contract PreuvePossessionScript is Script {
         // 1. Revendeur jetable et émission vers le compte, pas encore déployé.
         vm.startBroadcast();
         payable(revendeur.addr).transfer(vm.envOr("FINANCEMENT", uint256(0.0001 ether)));
-        registre.autoriserRevendeur(revendeur.addr, CLE_PUBLIQUE_FICTIVE);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.autoriserRevendeur, (revendeur.addr, CLE_PUBLIQUE_FICTIVE)));
         vm.stopBroadcast();
         vm.startBroadcast(revendeur.privateKey);
         uint256 id = registre.emettre(compte, hmac, CID_FICTIF);
@@ -53,7 +54,7 @@ contract PreuvePossessionScript is Script {
         vm.startBroadcast();
         ISafeProxyFactory(CompteSafePasskey.SAFE_PROXY_FACTORY_141)
             .createProxyWithNonce(CompteSafePasskey.SAFE_L2_141, CompteSafePasskey.initialiseur(passkey), 0);
-        registre.revoquerRevendeur(revendeur.addr);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.revoquerRevendeur, (revendeur.addr)));
         vm.stopBroadcast();
         require(compte.code.length > 0, "compte non deploye");
 

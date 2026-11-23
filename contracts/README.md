@@ -7,7 +7,12 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 |---|---|
 | [src/RegistreJetons.sol](src/RegistreJetons.sol) | Registre ERC-721 + AccessControl, proxy UUPS |
 | [src/PaymasterRegistre.sol](src/PaymasterRegistre.sol) | Paymaster ERC-4337 de l'éditeur, limité au registre, sponsoring signé (décision 0007) |
-| [script/Deployer.s.sol](script/Deployer.s.sol) | Déploiement (testnet uniquement), consigne les adresses dans `deployments/` |
+| [script/DeployerGouverne.s.sol](script/DeployerGouverne.s.sol) | **Déploiement réel** : Safe de l'éditeur, timelock, registre et paymaster ; aucun rôle à l'adresse de déploiement ; refuse Arbitrum One tant que le jalon 1 → 2 n'est pas franchi (décision 0005) |
+| [script/TransfererGouvernance.s.sol](script/TransfererGouvernance.s.sol) | Confie la gouvernance d'un déploiement existant à une Safe et à un timelock, puis l'adresse qui détenait les rôles y renonce |
+| [script/MiseAJourGouvernee.s.sol](script/MiseAJourGouvernee.s.sol) | Mise à jour sous timelock : `proposer()` (la Safe programme), `executer()` (n'importe qui, après le délai), `annuler()` |
+| [script/utils/Gouvernance.sol](script/utils/Gouvernance.sol) | Configuration de gouvernance (création, transfert, vérification, transactions Safe), commune aux scripts et aux tests |
+| [script/utils/ScriptEditeur.sol](script/utils/ScriptEditeur.sol) | Opérations de l'éditeur dans les scripts : directes, ou par la Safe signée par les keystores des signataires |
+| [script/Deployer.s.sol](script/Deployer.s.sol) | Déploiement de la phase 1 (testnet uniquement, une seule adresse détient les rôles) |
 | [script/DeployerPaymaster.s.sol](script/DeployerPaymaster.s.sol) | Déploiement et alimentation du paymaster (testnet uniquement) |
 | [script/Scenario.s.sol](script/Scenario.s.sol) | Scénario de bout en bout sur un registre déployé (IMEI fictif) |
 | [script/ScenarioCompte.s.sol](script/ScenarioCompte.s.sol) | Même scénario avec des comptes Safe protégés par passkey : sponsorisé, puis mode de repli |
@@ -18,6 +23,8 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 | [test/utils/ImeiFictif.sol](test/utils/ImeiFictif.sol) | Générateur d'IMEI fictifs (préfixe `00`, Luhn) et HMAC de test |
 | [test/utils/CompteSafePasskey.sol](test/utils/CompteSafePasskey.sol) | Compte Safe + passkey simulée : adresse, `initCode`, opérations ERC-4337, signature WebAuthn |
 | [test/utils/PreuvePossession.sol](test/utils/PreuvePossession.sol) | Défi EIP-712 et vérification de référence (ownerOf, ERC-1271, ERC-6492, statut) |
+| [test/Gouvernance.t.sol](test/Gouvernance.t.sol) | Gouvernance : mise à jour par le timelock, exécution anticipée refusée, annulation, revendeurs, gel irréversible, transfert sans rôle résiduel |
+| [test/GouvernanceSafe.t.sol](test/GouvernanceSafe.t.sol) | Même gouvernance avec une vraie Safe 2 sur 3, sur une copie d'Arbitrum Sepolia ; déploiement réel répété sur une copie d'Arbitrum One |
 | [test/](test/) | Tests unitaires, fuzzing, invariants, mise à jour UUPS |
 
 **Données fictives uniquement** (constitution, art. 7 règle 7) : le pepper de
@@ -35,13 +42,19 @@ forge test                # tests unitaires, fuzzing (1000 essais), invariants
 forge test --gas-report   # coût en gaz par fonction
 ```
 
-Les tests de [CompteSafePasskey.t.sol](test/CompteSafePasskey.t.sol) s'exécutent sur une
-copie d'Arbitrum Sepolia (vrais contrats Safe et point d'entrée) ; ils sont ignorés si
-`ARBITRUM_SEPOLIA_RPC_URL` n'est pas défini.
+Les tests de [CompteSafePasskey.t.sol](test/CompteSafePasskey.t.sol),
+[RecuperationGardiens.t.sol](test/RecuperationGardiens.t.sol) et
+[GouvernanceSafe.t.sol](test/GouvernanceSafe.t.sol) s'exécutent sur une copie d'Arbitrum
+Sepolia (vrais contrats Safe et point d'entrée) ; ils sont ignorés si
+`ARBITRUM_SEPOLIA_RPC_URL` n'est pas défini. Le déploiement réel est aussi répété sur une
+copie locale d'Arbitrum One si `ARBITRUM_ONE_RPC_URL` est défini (rien n'est diffusé).
+
+Le paquet npm `forge` peut masquer Foundry dans le `PATH` : utiliser `~/.foundry/bin/forge`.
 
 ## Déploiement sur Arbitrum Sepolia
 
-Les scripts refusent Arbitrum One tant que la décision 0005 n'est pas acceptée. Aucune
+Les scripts refusent Arbitrum One tant que le jalon 1 → 2 n'est pas franchi (décision 0005
+acceptée, formalités légales accomplies). Aucune
 clé privée dans le dépôt : le compte de déploiement vit dans le keystore chiffré de
 Foundry (`~/.foundry/keystores`).
 
@@ -151,3 +164,47 @@ que le compte détient le jeton.
 Voir [deployments/](deployments/README.md). Arbitrum Sepolia : registre
 `0x43bb930C544036027269B5Fb706b0088389D3524`, paymaster
 `0xFFE024B2823915B163f141e2EE8114E61C426085`.
+
+### 6. Gouvernance : timelock et Safe de l'éditeur (décision 0005)
+
+Configuration : `TimelockController` d'OpenZeppelin (7 jours hors testnet ; la Safe propose
+et annule ; tout le monde exécute après le délai ; aucun administrateur extérieur), Safe
+v1.4.1 2 sur 3. Le registre donne `DEFAULT_ADMIN_ROLE` et `METTEUR_A_JOUR` au timelock,
+`GESTIONNAIRE_REVENDEURS` à la Safe ; le paymaster appartient à la Safe.
+`METTEUR_A_JOUR` s'administre lui-même : le gel (renonciation du timelock) est irréversible.
+
+Signataires de test (testnet seulement ; en production, portefeuilles matériels) : trois
+keystores hors dépôt, `phonetok-signataire-1` à `-3`, mots de passe dans
+`~/.foundry/phonetok-signataire-N.mdp`.
+
+```sh
+# Déploiement réel (refusé sur Arbitrum One) : l'adresse de déploiement ne reçoit aucun rôle.
+SIGNATAIRES=<a1>,<a2>,<a3> SEUIL=2 DELAI=604800 SIGNATAIRE_SPONSOR=<clé du sponsoring> \
+  forge script script/DeployerGouverne.s.sol --rpc-url <réseau> \
+  --account <compte> --sender <adresse> --broadcast --slow --verify
+
+# Déploiement existant (Arbitrum Sepolia) : transfert, puis renonciation de l'adresse de testnet.
+SIGNATAIRES=<a1>,<a2>,<a3> SEUIL=2 DELAI=300 \
+  forge script script/TransfererGouvernance.s.sol --rpc-url arbitrum_sepolia \
+  --account phonetok-sepolia --sender <adresse> --broadcast --slow --verify
+
+# Mise à jour : la Safe programme (2 signataires), puis n'importe qui exécute après le délai.
+K="$HOME/.foundry"
+forge script script/MiseAJourGouvernee.s.sol --sig "proposer()" --rpc-url arbitrum_sepolia \
+  --account phonetok-sepolia --password-file "$K/phonetok-sepolia.mdp" \
+  --account phonetok-signataire-1 --password-file "$K/phonetok-signataire-1.mdp" \
+  --account phonetok-signataire-2 --password-file "$K/phonetok-signataire-2.mdp" \
+  --sender <adresse du relais> --broadcast --slow --verify
+forge script script/MiseAJourGouvernee.s.sol --sig "executer()" --rpc-url arbitrum_sepolia \
+  --account phonetok-sepolia --password-file "$K/phonetok-sepolia.mdp" \
+  --sender <adresse du relais> --broadcast --slow
+```
+
+Les options `--account` et `--password-file` se répètent, une par compte ; un chemin
+contenant une espace doit être entre guillemets. L'opération en cours est consignée dans
+`deployments/mise-a-jour-<chainId>.json`. Avant l'échéance, l'exécution est refusée par le
+timelock (`TimelockUnexpectedOperationState`) ; un tiers peut le constater par `cast call`.
+
+Les scripts de la phase 1 qui autorisent un revendeur (`Scenario`, `ScenarioCompte`,
+`PreuvePossession`, `JeuConsultation`) passent désormais par la Safe quand l'adresse qui
+diffuse n'a pas le rôle : leur fournir les keystores des signataires de la même façon.

@@ -27,6 +27,9 @@
  *
  * Chaque étape lit l'état réel de la chaîne. Données fictives (art. 7 règle 7) ; clés
  * jetables en mémoire seulement ; l'adresse de l'éditeur signe par `cast` et son keystore.
+ * Gouvernance (décision 0005) : les revendeurs sont autorisés et révoqués par la Safe de
+ * l'éditeur (2 signatures sur 3, keystores de test) ; l'adresse de l'éditeur n'a aucun rôle
+ * dans le registre, elle relaie, sert de bundler et signe le sponsoring.
  * Prérequis : service de consultation (services/consultation) et nœud IPFS (services/ipfs)
  * démarrés (`docker compose up -d`).
  */
@@ -40,11 +43,13 @@ import {
   encodeFunctionData,
   http,
   isAddressEqual,
+  keccak256,
   parseAbi,
   parseEther,
   toHex,
   type Address,
   type Hex,
+  zeroHash,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { arbitrumSepolia } from "viem/chains";
@@ -78,6 +83,7 @@ import {
 import { verifierPresentationJeton } from "../../attestation/src/verification.ts";
 import { chiffreLuhn } from "../../services/consultation/src/imei.ts";
 import { Administrateur } from "./administrateur.ts";
+import { MultisigEditeur } from "./multisig.ts";
 import { condensat, tirerDefi, verifier } from "./preuve.ts";
 import {
   ABI_MODULE_RECUPERATION,
@@ -123,7 +129,7 @@ const CHAINE = arbitrumSepolia.id;
 const RPC = process.env.ARBITRUM_SEPOLIA_RPC_URL ?? "https://sepolia-rollup.arbitrum.io/rpc";
 const deploiements = JSON.parse(
   readFileSync(new URL(`../../contracts/deployments/${CHAINE}.json`, import.meta.url), "utf8"),
-) as { registre: Address; paymaster: Address };
+) as { registre: Address; paymaster: Address; multisig?: Address; timelock?: Address };
 const REGISTRE = deploiements.registre;
 const PAYMASTER = deploiements.paymaster;
 const SERVICE = process.env.URL_SERVICE ?? "http://localhost:8080";
@@ -161,7 +167,12 @@ const ABI_REGISTRE = parseAbi([
   "function jetonParHmac(bytes32 hmacImei) view returns (uint256)",
   "function cleRevendeur(address revendeur) view returns (bytes)",
   "function tokenURI(uint256 idJeton) view returns (string)",
+  "function hasRole(bytes32 role, address compte) view returns (bool)",
 ]);
+/** Rôles du registre (décision 0005). */
+const ROLE_ADMINISTRATEUR = zeroHash;
+const ROLE_METTEUR_A_JOUR = keccak256(toHex("METTEUR_A_JOUR"));
+const ROLE_GESTIONNAIRE = keccak256(toHex("GESTIONNAIRE_REVENDEURS"));
 
 // --- Journal (format lu par contracts/script/mesurer_couts.py) et contrôles ---
 
@@ -220,6 +231,17 @@ exiger(await ipfs.sante(), `nœud IPFS joignable (${ipfs.api})`);
 const editeur = await Administrateur.ouvrir(RPC);
 const signatairePaymaster = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "SIGNATAIRE" });
 exiger(isAddressEqual(signatairePaymaster, editeur.adresse), "l'adresse de l'éditeur est le signataire du paymaster");
+const { multisig: adresseMultisig, timelock: TIMELOCK } = deploiements;
+exiger(adresseMultisig && TIMELOCK, "gouvernance du registre consignée : Safe de l'éditeur et timelock (décision 0005)");
+const multisig = await MultisigEditeur.ouvrir(client, RPC, adresseMultisig!, editeur);
+const aLeRole = (role: Hex, compte: Address) =>
+  client.readContract({ address: REGISTRE, abi: ABI_REGISTRE, functionName: "hasRole", args: [role, compte] });
+const rolesEditeur = await Promise.all([ROLE_ADMINISTRATEUR, ROLE_METTEUR_A_JOUR, ROLE_GESTIONNAIRE].map((r) => aLeRole(r, editeur.adresse)));
+exiger(!rolesEditeur.some(Boolean), "l'adresse de l'éditeur n'a aucun rôle dans le registre (elle relaie et sponsorise seulement)");
+exiger(
+  (await aLeRole(ROLE_ADMINISTRATEUR, TIMELOCK!)) && (await aLeRole(ROLE_METTEUR_A_JOUR, TIMELOCK!)) && (await aLeRole(ROLE_GESTIONNAIRE, multisig.adresse)),
+  `administration et mises à jour par le timelock, revendeurs gérés par la Safe (${multisig.seuil} signatures)`,
+);
 
 exiger(
   (await client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "VERSION" })) === "0.2.0",
@@ -318,7 +340,7 @@ let vecteur: Record<string, unknown> | null = null;
 const depotAvant = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "solde" });
 
 try {
-etape("L'éditeur autorise le revendeur et lui délivre un jeton d'API");
+etape("L'éditeur autorise le revendeur par sa Safe (2 sur 3) et lui délivre un jeton d'API");
 const appro = await editeur.envoyer(revendeur.address, null, parseEther("0.00005"));
 consigner(appro, revendeur.address, "0x", null);
 const donneesAutorisation = encodeFunctionData({
@@ -326,16 +348,22 @@ const donneesAutorisation = encodeFunctionData({
   functionName: "autoriserRevendeur",
   args: [revendeur.address, clePubliqueRevendeur],
 });
-consigner(await editeur.envoyer(REGISTRE, donneesAutorisation), REGISTRE, donneesAutorisation, "autoriserRevendeur(address,bytes)");
+exiger((await refus(REGISTRE, donneesAutorisation)) !== "", "l'adresse de l'éditeur seule ne peut pas autoriser un revendeur");
+exiger(
+  (await refus(multisig.adresse, await multisig.preparer(REGISTRE, donneesAutorisation, multisig.unSignataire))) !== "",
+  "une seule signature de la Safe ne suffit pas",
+);
+const autorisation = await multisig.executer(REGISTRE, donneesAutorisation);
+consigner(autorisation.hash, multisig.adresse, autorisation.donnees, "execTransaction→autoriserRevendeur(address,bytes)");
 const cleInscrite = await attendre(
   () => client.readContract({ address: REGISTRE, abi: ABI_REGISTRE, functionName: "cleRevendeur", args: [revendeur.address] }),
   (c) => c === clePubliqueRevendeur,
 );
-exiger(cleInscrite === clePubliqueRevendeur, "clé publique ES256 du revendeur (P-256, 65 octets) inscrite avec son rôle");
+exiger(cleInscrite === clePubliqueRevendeur, "clé publique ES256 du revendeur (P-256, 65 octets) inscrite avec son rôle, par la Safe (sans délai)");
 nettoyages.push({
   libelle: "révocation du revendeur dans le registre",
   action: () =>
-    editeur.envoyer(REGISTRE, encodeFunctionData({ abi: ABI_REGISTRE, functionName: "revoquerRevendeur", args: [revendeur.address] })),
+    multisig.executer(REGISTRE, encodeFunctionData({ abi: ABI_REGISTRE, functionName: "revoquerRevendeur", args: [revendeur.address] })),
 });
 const jetonApi = await creerJetonApi(revendeur.address, "scenario-bout-en-bout");
 nettoyages.push({ libelle: "révocation du jeton d'API", action: () => revoquerJetonApi(revendeur.address) });
@@ -731,10 +759,11 @@ exiger(
 const concordance = await service.statut(enquete.attestation.imei ?? "", idJeton);
 exiger(concordance.corps.statut === "vole" && concordance.corps.concordant === true, "l'IMEI transmis concorde avec le jeton déclaré volé (consultation)");
 
-etape("Révocation du revendeur : le service refuse son jeton d'API");
+etape("Révocation du revendeur par la Safe, sans délai : le service refuse son jeton d'API");
 nettoyages.length = 0; // la révocation fait désormais partie du scénario
 const donneesRevocation = encodeFunctionData({ abi: ABI_REGISTRE, functionName: "revoquerRevendeur", args: [revendeur.address] });
-consigner(await editeur.envoyer(REGISTRE, donneesRevocation), REGISTRE, donneesRevocation, "revoquerRevendeur(address)");
+const revocation = await multisig.executer(REGISTRE, donneesRevocation);
+consigner(revocation.hash, multisig.adresse, revocation.donnees, "execTransaction→revoquerRevendeur(address)");
 const apresRevocation = await attendre(() => service.hmac(jetonApi, imei), (r) => r.code === 403);
 exiger(apresRevocation.code === 403, "rôle retiré dans le registre : jeton d'API encore valide mais refusé (403)");
 await revoquerJetonApi(revendeur.address);

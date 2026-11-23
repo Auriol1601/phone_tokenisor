@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.28;
 
-import {Script, console} from "forge-std/Script.sol";
+import {console} from "forge-std/Script.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {IEntryPoint, PackedUserOperation} from "@openzeppelin/contracts/interfaces/IERC4337.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {RegistreJetons} from "../src/RegistreJetons.sol";
+import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 import {PaymasterRegistre} from "../src/PaymasterRegistre.sol";
 import {ImeiFictif} from "../test/utils/ImeiFictif.sol";
 import {CompteSafePasskey} from "../test/utils/CompteSafePasskey.sol";
@@ -32,7 +33,7 @@ import {CompteSafePasskey} from "../test/utils/CompteSafePasskey.sol";
 ///      compte B pour le mode de repli, défaut 0,0005 ETH).
 ///
 ///      À lancer avec `--slow`.
-contract ScenarioCompte is Script {
+contract ScenarioCompte is ScriptEditeur {
     IEntryPoint internal constant EP = CompteSafePasskey.ENTRY_POINT_V07;
     bytes internal constant CLE_PUBLIQUE_FICTIVE = hex"04f1c71f";
     string internal constant CID_FICTIF = "bafkreifictifattestationchiffreephase1";
@@ -98,7 +99,7 @@ contract ScenarioCompte is Script {
         vm.startBroadcast();
         payable(revendeur.addr).transfer(vm.envOr("FINANCEMENT", uint256(0.0003 ether)));
         payable(compteB).transfer(vm.envOr("FINANCEMENT_COMPTE", uint256(0.0005 ether)));
-        registre.autoriserRevendeur(revendeur.addr, CLE_PUBLIQUE_FICTIVE);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.autoriserRevendeur, (revendeur.addr, CLE_PUBLIQUE_FICTIVE)));
         vm.stopBroadcast();
 
         // 2. Émission vers l'adresse du compte A, qui n'est pas encore déployé.
@@ -126,7 +127,7 @@ contract ScenarioCompte is Script {
         // 5. Nettoyage : destruction sponsorisée, révocation du revendeur.
         _executer(passkeyA, compteA, abi.encodeCall(RegistreJetons.detruire, (id)), GAZ_DESTRUCTION, true);
         vm.startBroadcast();
-        registre.revoquerRevendeur(revendeur.addr);
+        _commeGestionnaire(registre, msg.sender, abi.encodeCall(RegistreJetons.revoquerRevendeur, (revendeur.addr)));
         vm.stopBroadcast();
 
         require(registre.jetonParHmac(hmac) == 0, "HMAC non libere");

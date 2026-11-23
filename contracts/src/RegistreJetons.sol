@@ -50,7 +50,8 @@ contract RegistreJetons is Initializable, ERC721Upgradeable, AccessControlUpgrad
     bytes32 public constant REVENDEUR = keccak256("REVENDEUR");
     /// @notice Gère la liste blanche des revendeurs (décision 0010).
     bytes32 public constant GESTIONNAIRE_REVENDEURS = keccak256("GESTIONNAIRE_REVENDEURS");
-    /// @notice Autorise la mise à jour du contrat. Destiné au timelock (décision 0005).
+    /// @notice Autorise la mise à jour du contrat. Détenu par le timelock (décision 0005).
+    ///         S'administre lui-même : voir {getRoleAdmin}.
     bytes32 public constant METTEUR_A_JOUR = keccak256("METTEUR_A_JOUR");
 
     // ---------------------------------------------------------------------
@@ -133,6 +134,16 @@ contract RegistreJetons is Initializable, ERC721Upgradeable, AccessControlUpgrad
     /// @notice Clé publique de signature courante d'un revendeur (vide s'il n'est pas autorisé).
     function cleRevendeur(address revendeur) external view returns (bytes memory) {
         return _stockage().clesRevendeurs[revendeur];
+    }
+
+    /// @notice Rôle administrateur d'un rôle. METTEUR_A_JOUR s'administre lui-même :
+    ///         DEFAULT_ADMIN_ROLE ne peut ni l'attribuer ni le retirer. Le gel des mises à
+    ///         jour (renonciation de son dernier détenteur) est donc irréversible (décision 0005).
+    /// @dev Fixé dans le code plutôt que par `_setRoleAdmin` : la règle vaut aussi pour un
+    ///      proxy déjà initialisé, dès sa mise à jour, sans fonction de migration.
+    function getRoleAdmin(bytes32 role) public view override returns (bytes32) {
+        if (role == METTEUR_A_JOUR) return METTEUR_A_JOUR;
+        return super.getRoleAdmin(role);
     }
 
     /// @dev Le rôle REVENDEUR ne s'attribue qu'avec une clé publique.

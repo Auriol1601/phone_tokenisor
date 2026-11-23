@@ -50,7 +50,9 @@ point d'entrée et la même passkey.
 ## Preuve de concept (Arbitrum Sepolia, 2026-11-18)
 
 **Adresses** : paymaster `0xFFE024B2823915B163f141e2EE8114E61C426085` (vérifié sur
-Arbiscan et Sourcify ; signataire et propriétaire : l'adresse de testnet), point d'entrée
+Arbiscan et Sourcify ; signataire et propriétaire : l'adresse de testnet ; propriété
+transférée à la Safe de l'éditeur le 2026-11-20, voir la gouvernance de
+[0005](0005-contrat-du-registre.md#gouvernance-2026-11-20)), point d'entrée
 v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. Voir
 [contracts/deployments/](../../contracts/deployments/README.md).
 

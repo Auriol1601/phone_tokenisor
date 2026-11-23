@@ -24,7 +24,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0002](0002-detention-des-cles.md) | Détention des clés de chiffrement des attestations | Proposé |
 | [0003](0003-blockchain-arbitrum-one.md) | Blockchain : Arbitrum One, jetons ERC-721 | Accepté |
 | [0004](0004-frais-sponsorises.md) | Frais de transaction sponsorisés par l'éditeur | Accepté |
-| [0005](0005-contrat-du-registre.md) | Contrat du registre et évolutivité (proxy UUPS + timelock) | Proposé |
+| [0005](0005-contrat-du-registre.md) | Contrat du registre et évolutivité : proxy UUPS, timelock de 7 jours piloté par une Safe 2 sur 3 de l'éditeur, gel irréversible en phase 4 | Proposé — soumis à acceptation |
 | [0006](0006-attestation.md) | Attestation : SD-JWT signé par le revendeur, chiffrement AES-256-GCM + HPKE, IPFS, divulgation liée à la preuve de possession | Accepté |
 | [0007](0007-portefeuille-safe-pimlico.md) | Portefeuille : compte Safe protégé par passkey, paymaster propre, tout bundler ERC-4337 | Accepté |
 | [0008](0008-services-et-applications.md) | Services et applications : TypeScript, PostgreSQL, Flutter, Next.js | Proposé |

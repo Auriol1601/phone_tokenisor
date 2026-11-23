@@ -56,8 +56,28 @@ ETIQUETTES = {
         "Récupération : confirmations de 2 gardiens + lancement du délai",
     "finalizeRecovery(address)": "Récupération : finalisation (nouvelle passkey propriétaire)",
     "createSigner(uint256,uint256,uint176)": "Déploiement du signataire WebAuthn d'une passkey",
-    "execTransaction(address,uint256,bytes,uint8,uint256,uint256,uint256,address,address,bytes)":
-        "Annulation d'une récupération (transaction Safe relayée)",
+    # Gouvernance du registre (décision 0005).
+    "grantRole(bytes32,address)": "Attribution d'un rôle du registre",
+    "renounceRole(bytes32,address)": "Renonciation à un rôle du registre",
+    "transferOwnership(address)": "Transfert de propriété du paymaster",
+    "execute(address,uint256,bytes,bytes32,bytes32)": "Exécution d'une opération du timelock (mise à jour)",
+    "execTransaction→autoriserRevendeur(address,bytes)": "Autorisation d'un revendeur (Safe 2 sur 3)",
+    "execTransaction→revoquerRevendeur(address)": "Révocation d'un revendeur (Safe 2 sur 3)",
+}
+SELECTEURS = {
+    "2f2ff15d": "Attribution d'un rôle du registre",
+    "36568abe": "Renonciation à un rôle du registre",
+    "f2fde38b": "Transfert de propriété du paymaster",
+}
+EXEC_TRANSACTION = "6a761202"  # execTransaction de Safe v1.4.1
+# Appel interne d'une transaction Safe relayée, selon son sélecteur.
+APPELS_SAFE = {
+    "0ba234d6": "Annulation d'une récupération (transaction Safe relayée)",
+    "4aa2342e": "Autorisation d'un revendeur (Safe 2 sur 3)",
+    "741f95d9": "Révocation d'un revendeur (Safe 2 sur 3)",
+    "01d5062a": "Programmation d'une mise à jour dans le timelock (Safe 2 sur 3)",
+    "c4d252f5": "Annulation d'une opération du timelock (Safe 2 sur 3)",
+    "3ecf08cc": "Retrait des fonds du paymaster (Safe 2 sur 3)",
 }
 
 
@@ -157,9 +177,16 @@ def etiquette(tx):
         if op["deploiement"]:
             libelle += " + déploiement du compte"
         return libelle + (" (sponsorisé)" if op["sponsorise"] else " (payé par le compte)")
+    if donnees[2:10] == EXEC_TRANSACTION:
+        interne = _octets_dynamiques(bytes.fromhex(donnees[10:]), 0, 2 * 32)[:4].hex()
+        return APPELS_SAFE.get(interne, f"Transaction Safe relayée ({interne})")
     fonction = tx.get("function")
     if tx.get("transactionType") == "CREATE":
         return f"Déploiement {tx.get('contractName')}"
+    if fonction is None and len(donnees) > 2:
+        # Appel sans nom consigné (fait par une bibliothèque du script) : par sélecteur.
+        selecteur = donnees[2:10]
+        return SELECTEURS.get(selecteur, f"Appel {selecteur}")
     if fonction is None:
         return "Approvisionnement d'un compte jetable"
     if fonction == "modifierStatut(uint256,uint8)":

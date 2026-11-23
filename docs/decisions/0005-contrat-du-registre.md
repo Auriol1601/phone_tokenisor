@@ -1,7 +1,8 @@
 # 0005 — Contrat du registre et évolutivité
 
-- **Statut** : Proposé — **à accepter avant le premier déploiement réel** (irréversible ensuite)
-- **Date** : 2026-11-09
+- **Statut** : Proposé — **soumis à acceptation le 2026-11-20** ; à accepter avant le premier
+  déploiement réel (irréversible ensuite)
+- **Date** : 2026-11-09, complété le 2026-11-20 (gouvernance)
 - **Constitution** : art. 4 (mission 6)
 
 ## Contexte
@@ -26,8 +27,10 @@ ce qui contredit la mission 6.
 **Évolutivité**
 - **Proxy UUPS**, mises à jour soumises à un **timelock** (7 jours minimum) et à une
   **multisignature** de l'éditeur : les détenteurs voient toute mise à jour à l'avance.
+  Configuration détaillée : section [Gouvernance](#gouvernance-2026-11-20).
 - **Gel** des mises à jour (renonciation au droit de mise à jour) une fois le contrat audité
-  et stabilisé, au plus tard en phase 4.
+  et stabilisé, au plus tard en phase 4. Le gel est **irréversible** : `METTEUR_A_JOUR`
+  s'administre lui-même.
 
 ## Précisions de la phase 1 (2026-11-18)
 
@@ -86,7 +89,8 @@ dossier.
 **Évolutivité**
 - La mise à jour est réservée au rôle `METTEUR_A_JOUR`, distinct de l'administration des
   rôles. Le stockage propre suit ERC-7201. Le gel (phase 4) consiste à renoncer à ce rôle.
-- **Timelock et multisignature hors du périmètre de la phase 1** : ils relèvent de la
+- **Timelock et multisignature hors du périmètre de la phase 1** (traités le 2026-11-20, voir
+  [Gouvernance](#gouvernance-2026-11-20)) : ils relèvent de la
   configuration du déploiement, pas du code du contrat. Au déploiement sur Arbitrum One,
   `METTEUR_A_JOUR` et `DEFAULT_ADMIN_ROLE` seront confiés à un `TimelockController`
   (7 jours) piloté par une multisignature. Le script de déploiement refuse Arbitrum One
@@ -152,6 +156,194 @@ Lecture :
 de test, à confirmer auprès de la GSMA), chiffre de Luhn valide, pepper de test public.
 Limite connue de Luhn : la transposition `09` ↔ `90` n'est pas détectée.
 
+## Gouvernance (2026-11-20)
+
+Session [2026-11-20-gouvernance-registre](../sessions/2026-11-20-gouvernance-registre.md).
+Choix de l'utilisateur : toutes les recommandations ci-dessous.
+
+### Constat : le gel par renonciation n'était pas irréversible
+
+`METTEUR_A_JOUR` avait pour administrateur `DEFAULT_ADMIN_ROLE`. Dès lors que le timelock
+détient les deux rôles, il pouvait renoncer à `METTEUR_A_JOUR` (le « gel »), puis se le
+réattribuer par une simple opération. Le test du gel ne couvrait pas ce cas.
+
+**Correctif** : `METTEUR_A_JOUR` **s'administre lui-même** (`getRoleAdmin`, fixé dans le
+code). `DEFAULT_ADMIN_ROLE` ne peut ni l'attribuer ni le retirer ; seul son détenteur le
+transmet. Quand le dernier détenteur y renonce, plus personne ne peut mettre à jour le
+contrat, pour toujours. Le correctif vaut aussi pour un proxy déjà initialisé, dès sa mise
+à jour, sans fonction de migration. Sans lui, `test_GelIrreversible` échoue : le timelock
+reprend le rôle.
+
+### Configuration retenue
+
+| Élément | Choix |
+|---|---|
+| Timelock | `TimelockController` d'**OpenZeppelin 5.7**, tel quel (aucun contrat de gouvernance propre) |
+| Délai | **7 jours**, au pilote comme en production. Le changer est une opération du timelock, soumise au délai en cours |
+| Proposeur | la **Safe de l'éditeur**, seule |
+| Annulateur | la **Safe de l'éditeur**, seule ; à réexaminer au jalon 2 → 3, après l'audit |
+| Exécuteur | **tout le monde**, une fois le délai écoulé : le contenu est figé et public, et il n'y a pas de second tour de signatures |
+| Administrateur du timelock | **aucun** : le timelock s'administre lui-même |
+| Multisignature | **Safe v1.4.1** (`SafeL2`, contrats audités, mêmes adresses sur toutes les chaînes), sans module ni garde ; **2 sur 3**, une Safe unique au pilote |
+| Signataires | trois personnes distinctes de l'éditeur, chacune avec un **portefeuille matériel** ; aucun n'est l'adresse de déploiement ni la clé de sponsoring. La Safe gère elle-même ses signataires (événements `AddedOwner`, `RemovedOwner`, `ChangedThreshold`) |
+| Registre | `DEFAULT_ADMIN_ROLE` et `METTEUR_A_JOUR` au **timelock** ; `GESTIONNAIRE_REVENDEURS` à la **Safe** |
+| Revendeurs | autorisation et révocation **directes** par la Safe (révocation urgente possible). Changer le titulaire du rôle de gestionnaire passe par le timelock |
+| Paymaster | propriété de la **Safe** : retrait des fonds et mise en jeu **directs** (ce sont les fonds de l'éditeur, sans effet sur les droits des détenteurs) |
+| Clé de sponsoring | **immuable** dans le paymaster ; clé non exportable (KMS ou HSM, décision 0007), distincte des signataires. Sa **rotation** passe par un nouveau paymaster, puis le retrait du dépôt de l'ancien. Dépôt limité à quelques semaines de consommation |
+| Adresse de déploiement | elle **paie le gaz, rien de plus** : les rôles sont attribués dès l'initialisation, et le script vérifie qu'elle n'en garde aucun |
+| Gel | le timelock **renonce à `METTEUR_A_JOUR`** par une opération soumise au délai ; irréversible. `DEFAULT_ADMIN_ROLE` reste au timelock pour confier un jour la liste blanche à un successeur |
+| Date du gel | **en phase 4**, après l'audit de la dernière version et l'instruction des questions qui touchent le contrat (agrément des revendeurs, validation des déclarations de vol). **Annonce publique au moins 30 jours avant**, puis opération sous délai. Au plus tard en phase 4 (roadmap) |
+
+Après le gel, le timelock garde un seul pouvoir sur le registre : désigner le gestionnaire
+des revendeurs. Il ne peut plus toucher ni au code ni aux jetons.
+
+### Options de gouvernance écartées
+
+- **Délai de 14 ou 30 jours** : un correctif de sécurité est public dès sa proposition (le
+  code de la nouvelle implémentation se lit sur la chaîne). Une faille connue resterait
+  ouverte deux à quatre semaines, alors que le code du pilote n'est pas encore audité.
+- **Pause d'urgence** (`Pausable`) : l'éditeur pourrait bloquer les transferts et les
+  déclarations ; contraire à l'art. 7 règle 3.
+- **3 sur 5** : plus robuste (deux pertes, deux compromissions), mais il faut cinq détenteurs
+  de confiance dès le pilote. À réexaminer au jalon 2 → 3.
+- **Deux Safes** (gouvernance à clés froides, exploitation pour les revendeurs et le
+  paymaster) : sépare les risques, mais double le matériel et les procédures pour quelques
+  revendeurs pilotes. Les rôles distincts du contrat permettent de séparer plus tard : le
+  gestionnaire change par le timelock, le paymaster par la Safe.
+- **Signataires par passkey** (signataire WebAuthn Safe) : une passkey synchronisée dépend
+  d'un compte Apple ou Google ; l'outillage de signature multiple est moins mûr.
+- **Revendeurs sous timelock** : une clé de revendeur compromise resterait autorisée 7 jours.
+  **Autorisation sous timelock et révocation directe** : rôle supplémentaire dans le contrat
+  pour un bénéfice faible, car le public ne peut pas évaluer un revendeur en 7 jours. Le
+  service peut en outre couper aussitôt le calcul du HMAC (jeton d'API, décision 0014).
+- **Annulation par chaque signataire, ou par un tiers indépendant** : un seul signataire
+  honnête pourrait bloquer une majorité compromise. Mais un annulateur malveillant pourrait
+  annuler sans fin, y compris sa propre révocation, qui passe par le timelock : ce serait un
+  gel de fait, avant l'audit.
+- **Exécution réservée à la Safe** : second tour de signatures sans gain de sécurité ; le
+  même groupe propose et annule déjà.
+- **Administrateur du timelock** (option d'OpenZeppelin) : pouvoir de reconfiguration
+  immédiat, hors délai.
+- **Paymaster détenu par le timelock** : une clé de sponsoring compromise viderait le dépôt
+  pendant les 7 jours du retrait. **Clé de sponsoring modifiable** : modification du
+  paymaster et lecture d'un stockage pendant la validation, donc mise en jeu exigée par
+  ERC-7562 ; nouveau code à auditer.
+- **Gel par renonciation aux deux rôles**, sans correctif : la liste blanche serait figée à
+  jamais chez la Safe. **Version finale sans mise à jour** (phase 4) : le correctif serait
+  repoussé, et le rôle resterait réattribuable d'ici là.
+- **Gel dès le jalon 2 → 3** : la phase 4 risque d'exiger une modification du contrat (par
+  exemple, la validation des déclarations de vol), devenue impossible.
+
+### Procédure d'une mise à jour
+
+1. La nouvelle implémentation est **déployée et son code vérifié** (Arbiscan, Sourcify)
+   avant toute proposition ; la disposition du stockage (ERC-7201) est contrôlée.
+2. La Safe (2 signatures) **programme** `upgradeToAndCall` dans le timelock. L'événement
+   `CallScheduled` publie la cible et l'appel complet, donc l'implémentation visée ;
+   l'éditeur l'annonce publiquement.
+3. Pendant **7 jours**, chacun peut lire le code et alerter ; la Safe peut annuler.
+   L'exécution anticipée est refusée (`TimelockUnexpectedOperationState`).
+4. Après le délai, **n'importe qui exécute**.
+
+Le service d'indexation (0008) devra alerter sur `CallScheduled`, `Cancelled`,
+`RoleGranted` et `RoleRevoked`, et sur les changements de signataires de la Safe.
+
+**Limite assumée** : les détenteurs ne peuvent pas « sortir » du registre. Le délai donne à
+tous le temps de voir et d'alerter, et à l'éditeur celui d'annuler ; il n'arrête pas deux
+signataires compromis et déterminés. Compensations : portefeuilles matériels détenus par des
+personnes distinctes, audit, puis gel.
+
+### Outils
+
+- [Gouvernance.sol](../../contracts/script/utils/Gouvernance.sol) : création de la Safe et du
+  timelock, déploiement complet, transfert, vérification de la configuration, transactions
+  Safe. Code commun aux scripts et aux tests.
+- [DeployerGouverne.s.sol](../../contracts/script/DeployerGouverne.s.sol) : **déploiement
+  réel prêt**. Il refuse Arbitrum One tant que le jalon 1 → 2 n'est pas franchi, ainsi
+  qu'un seuil inférieur à 2, une Safe sans signataire de réserve, un délai inférieur à
+  7 jours hors testnet, une adresse de déploiement ou une clé de sponsoring parmi les
+  signataires, et un fichier de déploiement existant. Il vérifie la configuration avant de
+  la consigner.
+- [TransfererGouvernance.s.sol](../../contracts/script/TransfererGouvernance.s.sol) :
+  transfert d'un déploiement existant, renonciation de l'ancien détenteur.
+- [MiseAJourGouvernee.s.sol](../../contracts/script/MiseAJourGouvernee.s.sol) : `proposer()`,
+  `executer()`, `annuler()` ; opération consignée dans `deployments/mise-a-jour-<chainId>.json`.
+- Les scripts de la phase 1 et le [scénario](../../scenario/README.md) autorisent et
+  révoquent les revendeurs par la Safe.
+
+### Tests Foundry
+
+- [Gouvernance.t.sol](../../contracts/test/Gouvernance.t.sol), 14 tests :
+  - configuration du déploiement réel ; configurations faibles refusées ;
+  - mise à jour visible (`CallScheduled`) puis exécutée par un tiers après le délai, données
+    conservées ;
+  - exécution avant le délai refusée ; délai inférieur au minimum refusé ;
+  - programmation réservée à la Safe ; annulation par la Safe seule ;
+  - personne ne met à jour ni ne s'attribue `METTEUR_A_JOUR` hors du timelock ; changement de
+    délai sous timelock ;
+  - revendeurs autorisés et révoqués directement par la Safe ; changement de gestionnaire
+    sous timelock ;
+  - **gel irréversible** : après renonciation, le timelock ne peut ni reprendre le rôle ni
+    mettre à jour ; il peut encore désigner un gestionnaire ; les jetons restent cessibles ;
+  - paymaster réservé à la Safe ;
+  - transfert d'un déploiement existant **sans rôle résiduel**.
+- [GouvernanceSafe.t.sol](../../contracts/test/GouvernanceSafe.t.sol), 6 tests, avec une
+  **vraie Safe 2 sur 3** sur une copie d'Arbitrum Sepolia :
+  - déploiement réel complet ;
+  - une signature refusée (`GS020`), un intrus refusé (`GS026`), deux signatures acceptées ;
+  - annulation ; retrait des fonds du paymaster ;
+  - registre de Sepolia : répétition du transfert et de la mise à jour, puis vérification de
+    la gouvernance en place ;
+  - **déploiement réel répété sur une copie locale d'Arbitrum One** (rien n'est diffusé).
+- [MiseAJour.t.sol](../../contracts/test/MiseAJour.t.sol) : `METTEUR_A_JOUR` auto-administré ;
+  le gel résiste à l'administrateur des rôles.
+- Suite complète : **127 tests**.
+
+### Démonstration sur Arbitrum Sepolia (2026-11-20)
+
+Délai de **5 minutes** (testnet). Les signataires sont trois keystores de test hors dépôt,
+à la place des portefeuilles matériels. Adresses consignées dans
+[contracts/deployments/](../../contracts/deployments/README.md).
+
+1. **Transfert de la gouvernance** du registre `0x43bb…3524` et du paymaster :
+   - Safe 2 sur 3 [`0x9c56…B00a`](https://sepolia.arbiscan.io/address/0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a) ;
+   - timelock [`0xedA9…0465`](https://sepolia.arbiscan.io/address/0xedA9C667028f2eCda763e4e6CcFb7D5b49390465#code),
+     code vérifié sur Arbiscan et Sourcify ;
+   - rôles attribués, propriété du paymaster transférée, puis **renonciation** de l'adresse
+     de testnet. Contrôle par `cast` : elle n'a plus aucun rôle, ni dans le registre ni dans
+     le timelock.
+2. **Mise à jour proposée** : nouvelle implémentation
+   [`0x90Da…10Ec`](https://sepolia.arbiscan.io/address/0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec#code)
+   (le correctif du gel), code vérifié. Elle est programmée par la Safe, avec deux
+   signatures, dans la transaction `0xa594…432b`.
+3. **Visible** : l'événement `CallScheduled` donne la cible et `upgradeToAndCall(0x90Da…, 0x)`.
+   **Exécution anticipée refusée** : `eth_call` de `execute` par une adresse quelconque,
+   réponse `TimelockUnexpectedOperationState(0xfc84…5790, Ready)`. Le script refuse aussi
+   tant que l'opération n'est pas prête.
+4. **Exécutée après le délai** (échéance 1795186830, bloc à 1795186868) par l'adresse de
+   testnet, **sans aucun rôle**, dans la transaction `0xdc0d…6663`. L'implémentation est
+   `0x90Da…10Ec`, `getRoleAdmin(METTEUR_A_JOUR) = METTEUR_A_JOUR`, et les données sont
+   conservées (jeton n° 4, 11 jetons émis).
+5. **Scénario de bout en bout rejoué sur le registre gouverné** : 16 étapes, **79 contrôles** (74 auparavant), jeton n° 12. Les 5 contrôles ajoutés : gouvernance consignée ; l'adresse de l'éditeur n'a aucun rôle ; timelock et Safe en place ; l'éditeur seul ne peut pas autoriser un revendeur ; une seule signature de la Safe ne suffit pas. Autorisation et révocation du revendeur par la Safe (2 signatures), sans délai.
+
+**Coût** (projection sur Arbitrum One : 0,020 gwei, ETH = 1 740 $ ; [mesurer_couts.py](../../contracts/script/mesurer_couts.py)) :
+
+| Opération | Gaz | Coût sur One |
+|---|--:|--:|
+| Création de la Safe 2 sur 3 | 306 195 | 0,011 $ |
+| Déploiement du timelock | 1 608 736 | 0,060 $ |
+| Attribution d'un rôle | ≈ 56 500 | 0,002 $ |
+| Renonciation à un rôle | ≈ 30 000 | 0,001 $ |
+| Transfert de propriété du paymaster | 28 669 | 0,001 $ |
+| Déploiement d'une nouvelle implémentation | 2 509 605 | 0,094 $ |
+| Programmation d'une mise à jour (Safe, 2 signatures) | 124 532 | 0,005 $ |
+| Exécution de la mise à jour | 55 678 | 0,002 $ |
+| Autorisation d'un revendeur (Safe 2 sur 3) | 195 800 | 0,008 $ |
+| Révocation d'un revendeur (Safe 2 sur 3) | 84 395 | 0,004 $ |
+
+La gouvernance coûte moins de 0,20 $ à mettre en place, et environ 0,10 $ par mise à jour,
+surtout pour le déploiement de l'implémentation.
+
 ## Options écartées
 
 - **Contrat non évolutif dès le départ** : plus sûr pour la mission 6, mais une faille
@@ -164,8 +356,36 @@ Limite connue de Luhn : la transposition `09` ↔ `90` n'est pas détectée.
 - **HMAC réservé à jamais après destruction** : une faute de saisie bloquerait
   définitivement l'IMEI d'un autre téléphone.
 - **Pas de destruction du tout** : aucun moyen de corriger une émission erronée.
+- Options de gouvernance écartées : voir [Gouvernance](#options-de-gouvernance-écartées).
 
 ## Conséquences
 
-- Jusqu'au gel, l'éditeur conserve un pouvoir de modification, encadré et visible.
-- Le gel est un engagement de la roadmap (phase 4).
+- Jusqu'au gel, l'éditeur conserve un pouvoir de modification, encadré et visible : délai de
+  7 jours, Safe 2 sur 3, aucun contournement (l'adresse de déploiement n'a aucun rôle, la
+  Safe ne peut pas mettre à jour sans le timelock).
+- Le gel est un engagement de la roadmap (phase 4) ; il est irréversible.
+
+**Centralisation (art. 7 règle 4)** : trois fonctions distinctes, chacune portée par un
+rôle distinct, limitée et compensée.
+
+| Fonction | Détenteur | Limite | Compensation |
+|---|---|---|---|
+| Mise à jour du registre, administration des rôles | timelock, piloté par la Safe | 7 jours de délai, 2 signatures sur 3, jusqu'au gel | visibilité ; code vérifié avant la proposition ; annulation ; gel irréversible en phase 4 |
+| Liste blanche des revendeurs ([0010](0010-regles-du-pilote.md)) | Safe | autoriser ou révoquer un émetteur ; aucun pouvoir sur les jetons émis | événements publics ; les jetons émis restent valides et désignent leur revendeur (art. 7 règle 3) ; changer de gestionnaire passe par le timelock |
+| Fonds du paymaster ([0004](0004-frais-sponsorises.md), [0007](0007-portefeuille-safe-pimlico.md)) | Safe | les fonds de l'éditeur seulement | mode de repli : sans paymaster, les comptes paient eux-mêmes |
+
+**Prix accepté**
+- Un correctif de sécurité est public 7 jours avant d'être appliqué.
+- Deux signataires compromis peuvent programmer une mise à jour malveillante que le
+  troisième ne peut pas annuler seul ; il reste la visibilité, et le gel en phase 4.
+- Trois portefeuilles matériels et une signature à deux pour chaque mise à jour,
+  autorisation ou révocation de revendeur et retrait de fonds.
+- Coût négligeable : moins de 0,20 $ pour la mise en place, environ 0,10 $ par mise à jour.
+
+**Si ce dossier est accepté**, la constitution est amendée dans le même commit
+(art. 10) :
+- [pile technologique](../../constitutions/piletechnologique.md) : contrat du registre
+  (Solidity, OpenZeppelin, proxy UUPS) et sa gouvernance (`TimelockController` d'OpenZeppelin
+  d'au moins 7 jours, piloté par une multisignature Safe de l'éditeur ; gel irréversible au
+  plus tard en phase 4) ;
+- [article 9](../../constitutions/mission.md) : 0005 parmi les décisions fondatrices (mission 6).
