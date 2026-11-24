@@ -36,6 +36,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0014](0014-emission-authentifiee-et-scenario.md) | Émission authentifiée par jeton d'API, scénario de bout en bout du jalon 1 → 2 | Accepté |
 | [0015](0015-recuperation-par-gardiens.md) | Récupération par gardiens : module Candide audité, gardiens 2 sur 3, délai de garde, graine de la clé de chiffrement partagée entre les gardiens | Accepté |
 | [0016](0016-donnees-personnelles-du-pilote.md) | Données personnelles du pilote : exécution du service avec acceptation expresse, cloud hors CEDEAO autorisé par l'ARTCI, journaux 3 ans, correspondant externe | Proposé — à valider par le juriste |
+| [0017](0017-chiffrement-post-quantique.md) | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519, enveloppe JOSE HPKE-9-KE, sauvegarde des gardiens comprise | Proposé — acceptation subordonnée à l'audit de la bibliothèque ML-KEM ou au WebCrypto natif |
 
 ## Questions ouvertes
 

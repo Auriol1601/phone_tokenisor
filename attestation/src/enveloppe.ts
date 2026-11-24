@@ -1,12 +1,14 @@
 /**
- * Chiffrement de l'attestation pour plusieurs destinataires (décisions 0002 et 0006).
+ * Chiffrement de l'attestation pour plusieurs destinataires (décisions 0002, 0006 et 0017).
  *
- * Format : JWE en sérialisation JSON générale (RFC 7516 §7.2.1).
+ * Format : JWE en sérialisation JSON générale (RFC 7516 §7.2.1), mode « Key Encryption » de
+ * draft-ietf-jose-hpke-encrypt-22 §6.
  * - Contenu : l'attestation SD-JWT complète, chiffrée en AES-256-GCM (`enc` = `A256GCM`)
  *   avec une clé aléatoire (CEK) ; données authentifiées = en-tête protégé (RFC 7516 §5.1).
- * - Une entrée par destinataire : la CEK scellée par HPKE (RFC 9180), mode de base,
- *   DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM. Valeur `alg` privée en attendant
- *   la publication de draft-ietf-jose-hpke-encrypt ; `ek` = clé encapsulée.
+ * - Une entrée par destinataire : la CEK scellée par HPKE (RFC 9180), mode de base, suite
+ *   MLKEM768-X25519, SHAKE256, AES-256-GCM (`alg` = `HPKE-9-KE`,
+ *   draft-ietf-jose-hpke-pq-pqt-02) ; `ek` = clé encapsulée ; `info` = `Recipient_structure` ;
+ *   `aad` vide.
  * - Aucun identifiant de destinataire en clair : chacun essaie les entrées.
  * - L'en-tête protégé porte en clair l'**empreinte** du JWT signé par le revendeur
  *   (SHA-256, base64url) : elle relie toute présentation à l'attestation inscrite à
@@ -17,14 +19,12 @@
  * clair et ne détient aucune clé de déchiffrement (art. 7 règle 2).
  */
 import { createHash } from "node:crypto";
-import * as HPKE from "hpke";
+import { SUITE, type CleChiffrement } from "./hpke.ts";
 
-export const ALG_DESTINATAIRE = "HPKE-X25519-SHA256-A256GCM";
+export type { CleChiffrement } from "./hpke.ts";
+
+export const ALG_DESTINATAIRE = "HPKE-9-KE";
 const ENC_CONTENU = "A256GCM";
-const INFO_HPKE = new TextEncoder().encode("phonetok/attestation/1");
-const SUITE = new HPKE.CipherSuite(HPKE.KEM_DHKEM_X25519_HKDF_SHA256, HPKE.KDF_HKDF_SHA256, HPKE.AEAD_AES_256_GCM);
-
-export type CleChiffrement = HPKE.KeyPair<CryptoKey>;
 
 type EnteteProtege = { enc: string; cty: string; empreinte: string };
 type Destinataire = { header: { alg: string; ek: string }; encrypted_key: string };
@@ -40,17 +40,26 @@ const b64 = (octets: Uint8Array): string => Buffer.from(octets).toString("base64
 const deB64 = (texte: string): Uint8Array<ArrayBuffer> => Uint8Array.from(Buffer.from(texte, "base64url"));
 const ascii = (texte: string): Uint8Array<ArrayBuffer> => Uint8Array.from(Buffer.from(texte, "ascii"));
 
+/**
+ * `info` HPKE d'une entrée destinataire (draft-ietf-jose-hpke-encrypt-22 §6.1) :
+ * `ASCII("JOSE-HPKE rcpt") || 0xFF || ASCII(enc) || 0xFF || recipient_extra_info` (vide ici).
+ */
+export function structureDestinataire(enc: string, extra: Uint8Array = new Uint8Array()): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from([...ascii("JOSE-HPKE rcpt"), 0xff, ...ascii(enc), 0xff, ...extra]);
+}
+const INFO_HPKE = structureDestinataire(ENC_CONTENU);
+
 /** Empreinte d'un JWT signé : SHA-256 de ses octets ASCII, en base64url. */
 export function empreinteJwt(jwt: string): string {
   return createHash("sha256").update(jwt, "ascii").digest("base64url");
 }
 
-/** Paire X25519 dont la clé privée n'est pas extractible (WebCrypto). */
+/** Paire de clés MLKEM768-X25519 aléatoire, clé privée non extractible. */
 export function nouvelleCleChiffrement(): Promise<CleChiffrement> {
   return SUITE.GenerateKeyPair(false);
 }
 
-/** Clé publique X25519 (32 octets), à transmettre au revendeur au moment de la vente. */
+/** Clé publique (1 216 octets), à transmettre au revendeur au moment de la vente. */
 export function clePubliqueChiffrement(cle: CleChiffrement): Promise<Uint8Array> {
   return SUITE.SerializePublicKey(cle.publicKey);
 }
@@ -68,7 +77,6 @@ export async function chiffrer(sdJwt: string, destinataires: Uint8Array[]): Prom
     const recipients: Destinataire[] = [];
     for (const clePublique of destinataires) {
       const { encapsulatedSecret, ciphertext } = await SUITE.Seal(await SUITE.DeserializePublicKey(clePublique), cek, {
-        aad,
         info: INFO_HPKE,
       });
       recipients.push({ header: { alg: ALG_DESTINATAIRE, ek: b64(encapsulatedSecret) }, encrypted_key: b64(ciphertext) });
@@ -122,7 +130,7 @@ export async function dechiffrer(octets: Uint8Array, cle: CleChiffrement): Promi
   for (const r of enveloppe.recipients) {
     let cek: Uint8Array<ArrayBuffer>;
     try {
-      const ouverte = await SUITE.Open(cle, deB64(r.header.ek), deB64(r.encrypted_key), { aad, info: INFO_HPKE });
+      const ouverte = await SUITE.Open(cle, deB64(r.header.ek), deB64(r.encrypted_key), { info: INFO_HPKE });
       cek = Uint8Array.from(ouverte);
       ouverte.fill(0);
     } catch {

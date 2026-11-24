@@ -3,6 +3,8 @@
 - **Statut** : Accepté (2026-11-20), sur décision de l'utilisateur, après la preuve de concept
   sur Arbitrum Sepolia
 - **Date** : 2026-11-09, complété le 2026-11-20
+- **Complété par** : [0017](0017-chiffrement-post-quantique.md) (Proposé, 2026-11-24) : KEM
+  hybride post-quantique des entrées destinataires, en remplacement de X25519 seul
 - **Constitution** : [pile technologique](../../constitutions/piletechnologique.md) (met en
   œuvre l'art. 4 missions 1 et 2, l'art. 5 CU1 et CU3, l'art. 6 et l'art. 7 règles 1, 2, 3,
   5 et 7)

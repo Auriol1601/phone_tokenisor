@@ -152,7 +152,7 @@ CNIL).
 | R2 — Énumération des IMEI par le service | Moyenne | Faible | Limitation de débit, HMAC réservé aux revendeurs (0014), journal | Authentification légère (0008) |
 | R3 — Compromission du pepper : les HMAC publiés deviennent recalculables | Élevée | Faible | Coffre non exportable, jamais en clair, sauvegarde sous enveloppe | Choix du coffre de production ; rotation (question ouverte) |
 | R4 — Accès de l'hébergeur ou d'une autorité étrangère aux services hors CEDEAO (IMEI transitant en mémoire, journaux) | Moyenne | Faible | Clés non exportables, chiffrement, contrats, région à protection équivalente (0016) | Choix du fournisseur et de la région |
-| R5 — Déchiffrement futur des attestations publiques (calcul quantique) | Élevée | Faible à long terme | Chiffrement AES-256 ; aucune donnée en clair | **KEM hybride ML-KEM-768 + X25519 à décider avant les données réelles** (0006) |
+| R5 — Déchiffrement futur des attestations publiques (calcul quantique) | Élevée | Faible à long terme | Chiffrement AES-256 ; aucune donnée en clair ; KEM hybride MLKEM768-X25519 (HPKE-9-KE) en place sur le testnet depuis le 2026-11-24 | **Acceptation de [0017](../decisions/0017-chiffrement-post-quantique.md)** : audit de la bibliothèque ML-KEM ou WebCrypto natif |
 | R6 — Impossibilité d'effacer ce qui est sur la chaîne | Moyenne | Certaine | Minimisation ; information et acceptation expresse ; *crypto-shredding* ; destruction du pepper en fin de service | Validation **[juriste]** |
 | R7 — Prise de compte par une récupération frauduleuse | Élevée | Faible | Seuil 2 sur 3, délai de garde, annulation, alerte (0015) | Modalités de vérification (0008) |
 | R8 — Fuite des journaux conservés 3 ans | Faible | Faible | HMAC seulement, accès restreint, chiffrement au repos | |
@@ -166,7 +166,8 @@ CNIL).
 2. Juriste ivoirien mandaté ; correspondant externe désigné et inscrit au fichier national.
 3. Demande d'avis à l'ARTCI sur la blockchain et IPFS.
 4. Choix de l'hébergeur cloud, de la région et du coffre ; contrats de sous-traitance.
-5. Décision sur le KEM hybride des enveloppes (R5).
+5. Acceptation de la décision sur le KEM hybride des enveloppes (R5,
+   [0017](../decisions/0017-chiffrement-post-quantique.md)).
 6. Rédaction des CGU, de la notice, de la case d'acceptation, de la procédure des droits, du
    contrat revendeur.
 7. Dépôt (CERTINUM) : mise en conformité + transfert ; suivi du délai d'un mois.

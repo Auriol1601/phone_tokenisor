@@ -103,7 +103,9 @@ par le juriste. Les journaux ne contiennent ni IMEI ni adresse IP.
 1. Autorisation(s) de l'ARTCI notifiée(s).
 2. Correspondant inscrit ; juriste consulté sur les questions de
    [dossier-artci.md](../recherche/dossier-artci.md#5-questions-au-juriste).
-3. Décision sur le **KEM hybride** des enveloppes ([0006](0006-attestation.md), risque R5).
+3. Décision sur le **KEM hybride** des enveloppes ([0006](0006-attestation.md), risque R5) :
+   instruite par [0017](0017-chiffrement-post-quantique.md) (Proposé), remplie à son
+   acceptation.
 4. CGU, notice, case d'acceptation, procédure des droits, contrats des sous-traitants et des
    revendeurs.
 5. Le **numéro de plainte** ne va jamais sur la chaîne (art. 7 règle 1).

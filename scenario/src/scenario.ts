@@ -272,7 +272,7 @@ const recuperationAcquereur: Recuperation = {
 const compteVendeur = adresse(passkeyVendeur, 0n, proxy, recuperationVendeur);
 const compteAcquereur = adresse(passkeyAcquereur, 0n, proxy, recuperationAcquereur);
 const imei = imeiFictif();
-// Clés de l'attestation (décision 0006) : signature ES256 du revendeur, chiffrement X25519 du
+// Clés de l'attestation (décisions 0006 et 0017) : signature ES256 du revendeur, chiffrement MLKEM768-X25519 du
 // revendeur et du vendeur ; clés privées non extractibles, en mémoire seulement. La clé du
 // vendeur dérive d'une graine, sauvegardée auprès de ses gardiens (décision 0015).
 const cleSignatureRevendeur = await nouvelleCleSignature();
@@ -391,7 +391,7 @@ const enveloppe = await chiffrer(sdJwt, [
 const texteEnveloppe = new TextDecoder().decode(enveloppe);
 exiger(
   [imei, attestation.acheteur.nom, attestation.numero_serie, attestation.facture.numero].every((s) => !texteEnveloppe.includes(s)),
-  `chiffrée pour le vendeur et le revendeur (${enveloppe.length} octets) : ni IMEI, ni nom, ni numéro en clair`,
+  `chiffrée pour le vendeur et le revendeur, KEM hybride post-quantique HPKE-9-KE (${enveloppe.length} octets, un bloc IPFS) : ni IMEI, ni nom, ni numéro en clair`,
 );
 const cid = await ipfs.deposer(enveloppe);
 exiger(cid === cidBrut(enveloppe), `déposée sur IPFS, CID recalculé localement : ${cid}`);
@@ -463,7 +463,7 @@ try {
 } catch {
   refusTiers = true;
 }
-exiger(refusTiers, "un tiers (autre clé X25519) ne déchiffre pas");
+exiger(refusTiers, "un tiers (autre clé MLKEM768-X25519) ne déchiffre pas");
 
 etape("Le vendeur sauvegarde la clé de son attestation auprès de ses gardiens");
 const compteCaip = `eip155:${CHAINE}:${compteVendeur}`;
@@ -481,7 +481,7 @@ const texteParts = JSON.stringify(parts);
 exiger(
   parts.length === 3 && parts.every((p) => p.seuil === 2 && p.compte === compteCaip) &&
     !texteParts.includes(Buffer.from(graineVendeur).toString("base64url")),
-  "graine de la clé X25519 partagée en 3 parts (seuil 2), chacune scellée pour son gardien, rien en clair",
+  "graine de la clé MLKEM768-X25519 partagée en 3 parts (seuil 2), chacune scellée pour son gardien, rien en clair",
 );
 graineVendeur.fill(0);
 exiger(
@@ -540,7 +540,7 @@ exiger(
 );
 
 etape("Le vendeur perd son téléphone : deux gardiens lui rendent le contrôle de son compte");
-// La passkey et la clé X25519 du vendeur disparaissent avec le téléphone. Sur le nouveau, une
+// La passkey et la clé de chiffrement du vendeur disparaissent avec le téléphone. Sur le nouveau, une
 // nouvelle passkey ; son signataire WebAuthn propre deviendra propriétaire du compte.
 const passkeyRecuperee = nouvellePasskey();
 const signataireRecupere = await signataire(client, passkeyRecuperee);
@@ -619,7 +619,7 @@ exiger(refusPartSeule, "la part du service de l'éditeur, seule, ne reconstitue 
 const cleRecuperee = await reconstituer([remiseProche, remiseService], cleTemporaire, attenduCle);
 exiger(
   (await clePubliqueBase64(cleRecuperee)) === (await clePubliqueBase64(cleChiffrementVendeur)),
-  "parts du proche et du service : même clé X25519 qu'avant la perte, clé privée non extractible",
+  "parts du proche et du service : même clé MLKEM768-X25519 qu'avant la perte, clé privée non extractible",
 );
 const sdJwtRecupere = await dechiffrer(await ipfs.lire(cid), cleRecuperee);
 exiger(sdJwtRecupere === sdJwt, "le vendeur déchiffre de nouveau son attestation, lue sur IPFS");

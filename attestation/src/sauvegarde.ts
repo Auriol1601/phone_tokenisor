@@ -1,12 +1,12 @@
 /**
  * Sauvegarde de la clé de chiffrement du propriétaire auprès de ses gardiens (décisions 0002,
- * 0006 et 0015).
+ * 0006, 0015 et 0017).
  *
- * - La clé X25519 du propriétaire dérive d'une **graine** de 32 octets aléatoires
- *   (`DeriveKeyPair` de RFC 9180 §7.1.3) : la clé privée reste non extractible, la graine est
- *   le seul secret à sauvegarder.
+ * - La clé MLKEM768-X25519 du propriétaire dérive d'une **graine** de 32 octets aléatoires
+ *   (`DeriveKeyPair`, draft-ietf-hpke-pq-05 §4 : SHAKE256 étiqueté, puis génération X-Wing) :
+ *   la clé privée reste non extractible, la graine est le seul secret à sauvegarder.
  * - La graine est partagée par **Shamir** (seuil 2 sur 3 par défaut) entre les gardiens du
- *   compte ; chaque part est scellée par HPKE pour la clé X25519 de son gardien. Une part seule
+ *   compte ; chaque part est scellée par HPKE pour la clé de chiffrement de son gardien. Une part seule
  *   ne révèle rien de la graine : le gardien de l'éditeur ne peut rien déchiffrer
  *   (art. 7 règle 2).
  * - À la récupération, chaque gardien ouvre sa part et la **remet** scellée pour une clé
@@ -17,23 +17,20 @@
  * Contexte authentifié de chaque scellement : compte, clé publique du propriétaire, seuil et
  * numéro de la part. Une part ne peut pas être présentée pour un autre compte ou une autre clé.
  *
- * Bibliothèques : `hpke` (HPKE, comme l'enveloppe des attestations) et `shamir-secret-sharing`
- * (Privy, auditée par Cure53 et Zellic), toutes deux sur WebCrypto.
+ * Bibliothèques : la suite HPKE commune (`hpke.ts`, KEM hybride post-quantique) et
+ * `shamir-secret-sharing` (Privy, auditée par Cure53 et Zellic).
  */
-import * as HPKE from "hpke";
 import { combine, split } from "shamir-secret-sharing";
-import type { CleChiffrement } from "./enveloppe.ts";
+import { SUITE, TAILLE_GRAINE, type CleChiffrement } from "./hpke.ts";
 
-const SUITE = new HPKE.CipherSuite(HPKE.KEM_DHKEM_X25519_HKDF_SHA256, HPKE.KDF_HKDF_SHA256, HPKE.AEAD_AES_256_GCM);
-const INFO_PART = new TextEncoder().encode("phonetok/sauvegarde/part/1");
-const INFO_REMISE = new TextEncoder().encode("phonetok/sauvegarde/remise/1");
-const TAILLE_GRAINE = 32;
+const INFO_PART = new TextEncoder().encode("phonetok/sauvegarde/part/2");
+const INFO_REMISE = new TextEncoder().encode("phonetok/sauvegarde/remise/2");
 
 /** Contexte public d'une part : authentifié par chaque scellement, jamais secret. */
 export type ContextePart = {
   /** Compte du propriétaire, CAIP-10 : `eip155:<chaîne>:<adresse>`. */
   compte: string;
-  /** Clé publique X25519 du propriétaire (base64url), pour contrôler la reconstitution. */
+  /** Clé publique du propriétaire (base64url), pour contrôler la reconstitution. */
   clePublique: string;
   seuil: number;
   /** Numéro de la part (1 à n). */
@@ -61,14 +58,14 @@ export function nouvelleGraine(): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(TAILLE_GRAINE));
 }
 
-/** Paire X25519 dérivée de la graine, clé privée non extractible. */
+/** Paire MLKEM768-X25519 dérivée de la graine, clé privée non extractible. */
 export async function cleDepuisGraine(graine: Uint8Array): Promise<CleChiffrement> {
   if (graine.length !== TAILLE_GRAINE) throw new Error("graine de 32 octets attendue");
   return SUITE.DeriveKeyPair(graine, false);
 }
 
 /**
- * Partage la graine entre les gardiens : une part par gardien, scellée pour sa clé X25519.
+ * Partage la graine entre les gardiens : une part par gardien, scellée pour sa clé de chiffrement.
  * L'ordre des parts suit celui des gardiens.
  */
 export async function partager(params: {
@@ -165,7 +162,7 @@ export async function reconstituer(
   }
 }
 
-/** Clé publique X25519 en base64url, telle qu'inscrite dans le contexte des parts. */
+/** Clé publique en base64url, telle qu'inscrite dans le contexte des parts. */
 export async function clePubliqueBase64(cle: CleChiffrement): Promise<string> {
   return b64(await SUITE.SerializePublicKey(cle.publicKey));
 }

@@ -158,7 +158,7 @@ export function donneesTransactionRelayee(cible: Address, donnees: Hex, signatur
 export const TYPES_REMISE = {
   RemiseDePart: [
     { name: "compte", type: "address" },
-    { name: "cle", type: "bytes32" },
+    { name: "cle", type: "bytes" },
     { name: "echeance", type: "uint64" },
   ],
 } as const;
@@ -166,8 +166,9 @@ export const TYPES_REMISE = {
 export type DemandeDeRemise = { compte: Address; cle: Hex; echeance: bigint };
 
 /**
- * Condensat EIP-712 de la demande de remise des parts : le compte atteste que `cle` (clé X25519
- * temporaire du nouvel appareil) est la sienne. Même domaine que la preuve de possession (0012).
+ * Condensat EIP-712 de la demande de remise des parts : le compte atteste que `cle` (clé publique
+ * MLKEM768-X25519 temporaire du nouvel appareil, 1 216 octets, hachée par EIP-712) est la sienne.
+ * Même domaine que la preuve de possession (0012).
  */
 export function condensatRemise(d: DemandeDeRemise, registre: Address, chaine: number): Hex {
   return hashTypedData({ domain: domaine(registre, chaine), types: TYPES_REMISE, primaryType: "RemiseDePart", message: d });

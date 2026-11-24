@@ -5,6 +5,9 @@
   au seuil 2, délai de garde de 3 jours au pilote, part de la clé détenue par le service de
   l'éditeur)
 - **Date** : 2026-11-20
+- **Complété par** : [0017](0017-chiffrement-post-quantique.md) (Proposé, 2026-11-24) : clé
+  hybride MLKEM768-X25519 dérivée de la même graine, parts scellées avec la même suite,
+  champ `cle` du message `RemiseDePart` en `bytes`
 - **Constitution** : [pile technologique](../../constitutions/piletechnologique.md) (amendée :
   récupération du compte, sauvegarde de la clé de chiffrement). Met en œuvre
   [0002](0002-detention-des-cles.md) et l'art. 4 mission 2, dans le respect de l'art. 6

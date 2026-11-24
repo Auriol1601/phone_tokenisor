@@ -1,39 +1,70 @@
 /**
- * Vecteurs publiés par les normes : les bibliothèques et nos calculs reproduisent RFC 9180
- * (HPKE), RFC 9901 (SD-JWT, sd_hash) et le CID d'IPFS. Hors ligne.
+ * Vecteurs publiés par les normes : les bibliothèques et nos calculs reproduisent
+ * draft-ietf-hpke-pq-05 (HPKE, KEM MLKEM768-X25519), draft-connolly-cfrg-xwing-kem-11
+ * (X-Wing, ML-KEM-768 de FIPS 203 + X25519), draft-ietf-jose-hpke-encrypt-22
+ * (Recipient_structure), RFC 9901 (SD-JWT, sd_hash) et le CID d'IPFS. Hors ligne.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ml_kem768_x25519 } from "@noble/post-quantum/hybrid.js";
+import { AEAD_ChaCha20Poly1305, KDF_SHAKE256, KEM_MLKEM768_X25519 } from "@panva/hpke-noble";
 import { SdJwtInstance } from "@sd-jwt/core";
 import * as HPKE from "hpke";
 import { bytesToHex, hexToBytes } from "viem";
 import { condensatPresentation } from "../src/attestation.ts";
 import { cidBrut } from "../src/cid.ts";
+import { structureDestinataire } from "../src/enveloppe.ts";
+import { SUITE } from "../src/hpke.ts";
 
-describe("RFC 9180, annexe A.1 — DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, mode de base", () => {
-  const v = {
-    info: "4f6465206f6e2061204772656369616e2055726e",
-    ikmR: "6db9df30aa07dd42ee5e8181afdb977e538f5e1fec8a06223f33f7013e525037",
-    pkRm: "3948cfe0ad1ddb695d780e59077195da6c56506b027329794ab02bca80815c4d",
-    enc: "37fda3567bdbd628e88668c3c8d7e97d1d1253b6d4ea6d44c150f741f1bf4431",
-    pt: "4265617574792069732074727574682c20747275746820626561757479",
-    aad: "436f756e742d30",
-    ct: "f938558b5d72f1a23810b4be2ab4f84331acc02fc97babc53a52ae8218a355a96d8770ac83d07bea87e13c512a",
-  };
-  const octets = (h: string) => hexToBytes(`0x${h}`);
-  const suite = new HPKE.CipherSuite(HPKE.KEM_DHKEM_X25519_HKDF_SHA256, HPKE.KDF_HKDF_SHA256, HPKE.AEAD_AES_128_GCM);
+const octets = (h: string) => hexToBytes(`0x${h}`);
+const hex = (o: Uint8Array) => bytesToHex(o).slice(2);
+const vecteur = (nom: string) => JSON.parse(readFileSync(new URL(`./vecteurs/${nom}`, import.meta.url), "utf8"));
 
-  it("DeriveKeyPair(ikmR) redonne pkRm", async () => {
-    const cle = await suite.DeriveKeyPair(octets(v.ikmR), false);
-    assert.equal(bytesToHex(await suite.SerializePublicKey(cle.publicKey)), `0x${v.pkRm}`);
+describe("draft-ietf-hpke-pq-05, annexe A — MLKEM768-X25519, SHAKE256, ChaCha20Poly1305, mode de base", () => {
+  const v = vecteur("hpke-pq-05-mlkem768-x25519-shake256.json");
+  // Mêmes fabriques de KEM et de KDF que notre suite (hpke.ts) ; seul l'AEAD du vecteur diffère.
+  const suite = new HPKE.CipherSuite(KEM_MLKEM768_X25519, KDF_SHAKE256, AEAD_ChaCha20Poly1305);
+
+  it("identifiants de notre suite : KEM 0x647a, KDF 0x0011, AEAD 0x0002", () => {
+    assert.deepEqual([SUITE.KEM.id, SUITE.KDF.id, SUITE.AEAD.id], [0x647a, 0x0011, 0x0002]);
+    assert.deepEqual([v.kem_id, v.kdf_id], [0x647a, 0x0011]);
+  });
+
+  it("DeriveKeyPair(ikmR) redonne pkRm et la graine skRm", async () => {
+    const cle = await suite.DeriveKeyPair(octets(v.ikmR), true);
+    assert.equal(hex(await suite.SerializePublicKey(cle.publicKey)), v.pkRm);
+    assert.equal(hex(await suite.SerializePrivateKey(cle.privateKey)), v.skRm);
   });
 
   it("Open(enc, ct, aad, info) redonne le clair (séquence 0)", async () => {
     const cle = await suite.DeriveKeyPair(octets(v.ikmR), false);
-    const clair = await suite.Open(cle, octets(v.enc), octets(v.ct), { aad: octets(v.aad), info: octets(v.info) });
-    assert.equal(bytesToHex(clair), `0x${v.pt}`);
+    const e = v.encryption0;
+    const clair = await suite.Open(cle, octets(v.enc), octets(e.ct), { aad: octets(e.aad), info: octets(v.info) });
+    assert.equal(hex(clair), e.pt);
+  });
+});
+
+describe("draft-connolly-cfrg-xwing-kem-11, annexe C — même format que MLKEM768-X25519", () => {
+  const v = vecteur("xwing-11-c1.json");
+
+  it("la graine donne la clé publique ; encapsulation et décapsulation redonnent ct et ss", () => {
+    const { publicKey, secretKey } = ml_kem768_x25519.keygen(octets(v.seed));
+    assert.equal(hex(publicKey), v.pk);
+    const { cipherText, sharedSecret } = ml_kem768_x25519.encapsulate(publicKey, octets(v.eseed));
+    assert.deepEqual([hex(cipherText), hex(sharedSecret)], [v.ct, v.ss]);
+    assert.equal(hex(ml_kem768_x25519.decapsulate(octets(v.ct), secretKey)), v.ss);
+  });
+
+  it("tailles de la suite : clé publique 1 216 octets, clé encapsulée 1 120 octets", () => {
+    assert.deepEqual([v.pk.length / 2, v.ct.length / 2, SUITE.KEM.Npk, SUITE.KEM.Nenc], [1216, 1120, 1216, 1120]);
+  });
+});
+
+describe("draft-ietf-jose-hpke-encrypt-22 §6.1.1 — Recipient_structure", () => {
+  it("exemple publié pour A128GCM", () => {
+    assert.equal(hex(structureDestinataire("A128GCM")), "4a4f53452d48504b452072637074ff4131323847434dff");
   });
 });
 
