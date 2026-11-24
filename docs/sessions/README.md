@@ -21,6 +21,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 | 2026-11-20 | Récupération par gardiens du compte Safe et de la clé de chiffrement (phase 1) | [2026-11-20-recuperation-gardiens.md](2026-11-20-recuperation-gardiens.md) |
 | 2026-11-20 → 2026-11-23 | Gouvernance du registre : timelock et Safe 2 sur 3 de l'éditeur, gel irréversible (0005, jalon 1 → 2) | [2026-11-20-gouvernance-registre.md](2026-11-20-gouvernance-registre.md) |
 | 2026-11-23 | Formalités légales du pilote : inventaire des traitements, qualification de la blockchain et d'IPFS, dossier ARTCI, décision 0016 (jalon 1 → 2) | [2026-11-23-formalites-artci.md](2026-11-23-formalites-artci.md) |
+| 2026-11-24 | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519 (HPKE-9-KE), sauvegarde des gardiens comprise, décision 0017 (jalon 1 → 2) | [2026-11-24-chiffrement-post-quantique.md](2026-11-24-chiffrement-post-quantique.md) |
 
 ## Modèle
 
