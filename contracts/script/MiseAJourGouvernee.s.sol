@@ -25,7 +25,7 @@ contract MiseAJourGouvernee is ScriptEditeur {
         0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc;
 
     function proposer() external {
-        require(block.chainid != 42161, "Arbitrum One interdit : jalon 1 -> 2 non franchi (0005, formalites legales)");
+        require(block.chainid != 42161, "Arbitrum One interdit : conditions de deploiement de 0005 non remplies");
         string memory deploiement = vm.readFile(_cheminDeploiement());
         address registre = vm.parseJsonAddress(deploiement, ".registre");
         TimelockController timelock = TimelockController(payable(vm.parseJsonAddress(deploiement, ".timelock")));
@@ -74,7 +74,7 @@ contract MiseAJourGouvernee is ScriptEditeur {
     }
 
     function executer() external {
-        require(block.chainid != 42161, "Arbitrum One interdit : jalon 1 -> 2 non franchi (0005, formalites legales)");
+        require(block.chainid != 42161, "Arbitrum One interdit : conditions de deploiement de 0005 non remplies");
         string memory json = vm.readFile(_cheminMiseAJour());
         address registre = vm.parseJsonAddress(json, ".registre");
         TimelockController timelock = TimelockController(payable(vm.parseJsonAddress(json, ".timelock")));
@@ -111,7 +111,7 @@ contract MiseAJourGouvernee is ScriptEditeur {
     }
 
     function annuler() external {
-        require(block.chainid != 42161, "Arbitrum One interdit : jalon 1 -> 2 non franchi (0005, formalites legales)");
+        require(block.chainid != 42161, "Arbitrum One interdit : conditions de deploiement de 0005 non remplies");
         string memory json = vm.readFile(_cheminMiseAJour());
         TimelockController timelock = TimelockController(payable(vm.parseJsonAddress(json, ".timelock")));
         bytes32 id = vm.parseJsonBytes32(json, ".idOperation");

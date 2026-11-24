@@ -18,7 +18,7 @@ import {RegistreJetons} from "../src/RegistreJetons.sol";
 ///      `deployments/<chainId>.json`.
 contract Deployer is Script {
     function run() external returns (RegistreJetons registre) {
-        require(block.chainid != 42161, "Arbitrum One interdit tant que 0005 n'est pas accepte");
+        require(block.chainid != 42161, "Arbitrum One interdit : deploiement sans gouvernance");
 
         vm.startBroadcast();
         address deployeur = msg.sender;

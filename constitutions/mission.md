@@ -111,6 +111,7 @@ Décisions acceptées qui engagent la constitution :
 | Recherche de statut par IMEI via un index HMAC à clé secrète, seule centralisation de la recherche | [0001](../docs/decisions/0001-index-imei-hmac.md) |
 | Jetons ERC-721 sur Arbitrum One | [0003](../docs/decisions/0003-blockchain-arbitrum-one.md) |
 | Frais sponsorisés par l'éditeur ; comptes intelligents protégés par passkey | [0004](../docs/decisions/0004-frais-sponsorises.md) |
+| Registre évolutif sous timelock et multisignature de l'éditeur, gel irréversible des mises à jour au plus tard en phase 4 | [0005](../docs/decisions/0005-contrat-du-registre.md) |
 | Rattachement de l'attestation à la FNE | [0009](../docs/decisions/0009-rattachement-fne.md) |
 | Une conversation, un sujet, une passation | [0011](../docs/decisions/0011-une-conversation-un-sujet.md) |
 

@@ -7,7 +7,7 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 |---|---|
 | [src/RegistreJetons.sol](src/RegistreJetons.sol) | Registre ERC-721 + AccessControl, proxy UUPS |
 | [src/PaymasterRegistre.sol](src/PaymasterRegistre.sol) | Paymaster ERC-4337 de l'éditeur, limité au registre, sponsoring signé (décision 0007) |
-| [script/DeployerGouverne.s.sol](script/DeployerGouverne.s.sol) | **Déploiement réel** : Safe de l'éditeur, timelock, registre et paymaster ; aucun rôle à l'adresse de déploiement ; refuse Arbitrum One tant que le jalon 1 → 2 n'est pas franchi (décision 0005) |
+| [script/DeployerGouverne.s.sol](script/DeployerGouverne.s.sol) | **Déploiement réel** : Safe de l'éditeur, timelock, registre et paymaster ; aucun rôle à l'adresse de déploiement ; refuse Arbitrum One tant que les conditions du premier déploiement de la décision 0005 ne sont pas remplies |
 | [script/TransfererGouvernance.s.sol](script/TransfererGouvernance.s.sol) | Confie la gouvernance d'un déploiement existant à une Safe et à un timelock, puis l'adresse qui détenait les rôles y renonce |
 | [script/MiseAJourGouvernee.s.sol](script/MiseAJourGouvernee.s.sol) | Mise à jour sous timelock : `proposer()` (la Safe programme), `executer()` (n'importe qui, après le délai), `annuler()` |
 | [script/utils/Gouvernance.sol](script/utils/Gouvernance.sol) | Configuration de gouvernance (création, transfert, vérification, transactions Safe), commune aux scripts et aux tests |
@@ -54,8 +54,10 @@ Le paquet npm `forge` peut masquer Foundry dans le `PATH` : utiliser `~/.foundry
 
 ## Déploiement sur Arbitrum Sepolia
 
-Les scripts refusent Arbitrum One tant que le jalon 1 → 2 n'est pas franchi (décision 0005
-acceptée, formalités légales accomplies). Aucune
+Les scripts refusent Arbitrum One. Ceux de test (scénarios, jeux de données) le refusent
+toujours. Le déploiement gouverné le refuse tant que les conditions du premier déploiement
+de la décision 0005 ne sont pas remplies : formalités légales, audit externe, signataires,
+clé de sponsoring, licence. Aucune
 clé privée dans le dépôt : le compte de déploiement vit dans le keystore chiffré de
 Foundry (`~/.foundry/keystores`).
 

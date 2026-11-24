@@ -22,7 +22,7 @@ import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 ///      À lancer avec `--slow`.
 contract TransfererGouvernance is ScriptEditeur {
     function run() external returns (Gouvernance.Deploiement memory d) {
-        require(block.chainid != 42161, "Arbitrum One interdit : jalon 1 -> 2 non franchi (0005, formalites legales)");
+        require(block.chainid != 42161, "Arbitrum One interdit : conditions de deploiement de 0005 non remplies");
         string memory chemin = _cheminDeploiement();
         string memory existant = vm.readFile(chemin);
         require(!vm.keyExistsJson(existant, ".multisig"), "Gouvernance deja transferee");

@@ -1,9 +1,8 @@
 # 0005 — Contrat du registre et évolutivité
 
-- **Statut** : Proposé — **soumis à acceptation le 2026-11-20** ; à accepter avant le premier
-  déploiement réel (irréversible ensuite)
-- **Date** : 2026-11-09, complété le 2026-11-20 (gouvernance)
-- **Constitution** : art. 4 (mission 6)
+- **Statut** : **Accepté** le 2026-11-24 (voir [Acceptation](#acceptation-2026-11-24))
+- **Date** : 2026-11-09, complété le 2026-11-20 (gouvernance), accepté le 2026-11-24
+- **Constitution** : art. 4 (mission 6), art. 7 règles 3 et 4, art. 9 ; pile technologique
 
 ## Contexte
 
@@ -11,7 +10,7 @@ Le contrat porte l'unicité, la propriété, les transferts et le statut des jet
 évolutif permet de corriger des bugs, mais donne à l'éditeur un pouvoir sur le registre,
 ce qui contredit la mission 6.
 
-## Décision proposée
+## Décision
 
 **Conception**
 - **Solidity** avec les contrats audités **OpenZeppelin** : `ERC721` et `AccessControl`.
@@ -22,7 +21,9 @@ ce qui contredit la mission 6.
   aussi la clé publique de signature des attestations du revendeur.
 - **Statut** : modifiable par le **détenteur du jeton** uniquement.
 - **Événements** (`Emis`, `Transfere`, `StatutModifie`) : ils alimentent l'indexeur.
-- Outillage : **Foundry** (tests, fuzzing, déploiement). Audit externe avant la production.
+- Outillage : **Foundry** (tests, fuzzing, déploiement). **Audit externe avant le premier
+  déploiement sur Arbitrum One** (périmètre : voir [Acceptation](#acceptation-2026-11-24)),
+  puis audit de la version finale avant le gel.
 
 **Évolutivité**
 - **Proxy UUPS**, mises à jour soumises à un **timelock** (7 jours minimum) et à une
@@ -35,8 +36,7 @@ ce qui contredit la mission 6.
 ## Précisions de la phase 1 (2026-11-18)
 
 Arbitrages faits lors de l'écriture de la preuve de concept
-([contracts/](../../contracts/README.md)). Ils restent proposés jusqu'à l'acceptation du
-dossier.
+([contracts/](../../contracts/README.md)). Ils sont acceptés avec le dossier.
 
 **Statut et transferts**
 - Un jeton **volé ou perdu ne peut être ni transféré ni détruit**, y compris par un
@@ -94,7 +94,8 @@ dossier.
   configuration du déploiement, pas du code du contrat. Au déploiement sur Arbitrum One,
   `METTEUR_A_JOUR` et `DEFAULT_ADMIN_ROLE` seront confiés à un `TimelockController`
   (7 jours) piloté par une multisignature. Le script de déploiement refuse Arbitrum One
-  tant que ce dossier n'est pas accepté.
+  tant que les conditions de déploiement ne sont pas remplies (voir
+  [Acceptation](#acceptation-2026-11-24)).
 
 **Coût mesuré (gaz d'exécution L2, tests Foundry)** : émission ≈ 210 000, transfert
 ≈ 43 000, changement de statut ≈ 10 000, destruction ≈ 49 000. Coût réel : voir
@@ -237,7 +238,11 @@ des revendeurs. Il ne peut plus toucher ni au code ni aux jetons.
 ### Procédure d'une mise à jour
 
 1. La nouvelle implémentation est **déployée et son code vérifié** (Arbiscan, Sourcify)
-   avant toute proposition ; la disposition du stockage (ERC-7201) est contrôlée.
+   avant toute proposition ; la disposition du stockage (ERC-7201) est contrôlée par
+   [CompatibiliteMiseAJour.t.sol](../../contracts/test/CompatibiliteMiseAJour.t.sol) :
+   emplacements figés ; mise à jour du registre déployé vers l'implémentation candidate,
+   par son vrai timelock, sur une copie de la chaîne, avec l'état comparé avant et après.
+   Si un test échoue, on ne propose pas.
 2. La Safe (2 signatures) **programme** `upgradeToAndCall` dans le timelock. L'événement
    `CallScheduled` publie la cible et l'appel complet, donc l'implémentation visée ;
    l'éditeur l'annonce publiquement.
@@ -344,6 +349,71 @@ Délai de **5 minutes** (testnet). Les signataires sont trois keystores de test 
 La gouvernance coûte moins de 0,20 $ à mettre en place, et environ 0,10 $ par mise à jour,
 surtout pour le déploiement de l'implémentation.
 
+## Acceptation (2026-11-24)
+
+Session [2026-11-24-acceptation-registre](../sessions/2026-11-24-acceptation-registre.md).
+Choix de l'utilisateur : toutes les recommandations ci-dessous.
+
+### Vérifications avant l'acceptation
+
+| Point | État au 2026-11-24 |
+|---|---|
+| Conception, statut, destruction, revendeurs | **129 tests** Foundry passent, y compris sur des copies d'Arbitrum Sepolia et d'Arbitrum One |
+| Gouvernance en place sur Arbitrum Sepolia | `test_RegistreDeSepoliaGouverne` vérifie la configuration consignée : rôles, timelock, Safe, aucun rôle résiduel |
+| Déploiement réel | `test_DeploiementReelSurUneCopieDArbitrumOne` passe : Safe 2 sur 3, timelock de 7 jours, configuration vérifiée |
+| Coût | Mesuré : registre (2026-11-18), gouvernance (2026-11-20), surcoût ERC-4337 ([0007](0007-portefeuille-safe-pimlico.md)) ; émission inchangée après [0017](0017-chiffrement-post-quantique.md) |
+| Effet de 0017 | Aucun sur le contrat : la clé inscrite est la clé de **signature** du revendeur, pas celle du KEM |
+| Contrôle du stockage (procédure, étape 1) | **N'était pas outillé** : `forge inspect storageLayout` est vide avec ERC-7201. Ajout de [CompatibiliteMiseAJour.t.sol](../../contracts/test/CompatibiliteMiseAJour.t.sol). Un test de mutation (deux champs inversés) fait échouer les deux tests |
+
+### Paramètres de gouvernance
+
+Les paramètres de la section [Gouvernance](#gouvernance-2026-11-20) sont **définitifs pour
+le pilote** : délai de 7 jours ; une Safe 2 sur 3 de signataires distincts munis de
+portefeuilles matériels ; gel en phase 4, annoncé 30 jours avant. Les réexamens prévus au
+jalon 2 → 3 (3 sur 5, annulateur indépendant, Safes de gouvernance et d'exploitation
+séparées) passeront par un **nouveau dossier**.
+
+### Audit externe avant Arbitrum One
+
+Le premier déploiement sur Arbitrum One est irréversible : l'adresse du proxy reste, et les
+jetons ont de vrais détenteurs. Le code du pilote n'est pas encore audité, et un correctif
+mettrait 7 jours à s'appliquer. Un audit externe est donc exigé **avant** ce déploiement.
+Il s'ajoute à celui de la roadmap au jalon 2 → 3.
+
+**Périmètre** :
+- [RegistreJetons.sol](../../contracts/src/RegistreJetons.sol), y compris la compatibilité
+  du stockage entre versions ;
+- [PaymasterRegistre.sol](../../contracts/src/PaymasterRegistre.sol) ;
+- la configuration de gouvernance : [Gouvernance.sol](../../contracts/script/utils/Gouvernance.sol),
+  [DeployerGouverne.s.sol](../../contracts/script/DeployerGouverne.s.sol) et
+  [MiseAJourGouvernee.s.sol](../../contracts/script/MiseAJourGouvernee.s.sol). L'auditeur
+  vérifie qu'aucun contournement du timelock n'existe, que l'adresse de déploiement ne garde
+  aucun rôle et que les paramètres sont bien ceux de ce dossier.
+
+**Hors périmètre** :
+- les contrats tiers audités utilisés tels quels (OpenZeppelin 5.7, Safe v1.4.1, module
+  Candide, point d'entrée ERC-4337), sauf leur intégration ;
+- les bibliothèques d'attestation ([0006](0006-attestation.md),
+  [0017](0017-chiffrement-post-quantique.md)). Elles relèvent de la cryptographie appliquée
+  en TypeScript, et leur audit se décide avec 0017. Il conditionne les données réelles, pas
+  le déploiement du contrat.
+
+**Critère** : celui de la roadmap au jalon 2 → 3, appliqué à la version déployée : aucun
+point critique ouvert. Le rapport est publié.
+
+### Conditions du premier déploiement sur Arbitrum One
+
+Le script [DeployerGouverne.s.sol](../../contracts/script/DeployerGouverne.s.sol) refuse
+Arbitrum One tant que les conditions suivantes ne sont pas remplies. Lever ce refus est une
+modification consignée :
+1. formalités légales accomplies (art. 7 règle 7 ; [0016](0016-donnees-personnelles-du-pilote.md)) ;
+2. audit externe ci-dessus, sans point critique ouvert ;
+3. trois signataires désignés, chacun avec un portefeuille matériel, et procédure de
+   signature écrite (outil de la Safe sur Arbitrum One, annonce publique d'une mise à jour) ;
+4. clé de sponsoring dans un coffre non exportable (KMS ou HSM, [0007](0007-portefeuille-safe-pimlico.md)) ;
+5. licence du code des contrats choisie : le code vérifié est public, et la mission 6 veut
+   qu'il survive à l'éditeur.
+
 ## Options écartées
 
 - **Contrat non évolutif dès le départ** : plus sûr pour la mission 6, mais une faille
@@ -382,10 +452,10 @@ rôle distinct, limitée et compensée.
   autorisation ou révocation de revendeur et retrait de fonds.
 - Coût négligeable : moins de 0,20 $ pour la mise en place, environ 0,10 $ par mise à jour.
 
-**Si ce dossier est accepté**, la constitution est amendée dans le même commit
-(art. 10) :
+**Amendement de la constitution** (art. 10), dans le commit d'acceptation :
 - [pile technologique](../../constitutions/piletechnologique.md) : contrat du registre
   (Solidity, OpenZeppelin, proxy UUPS) et sa gouvernance (`TimelockController` d'OpenZeppelin
-  d'au moins 7 jours, piloté par une multisignature Safe de l'éditeur ; gel irréversible au
-  plus tard en phase 4) ;
+  d'au moins 7 jours, piloté par une multisignature Safe de l'éditeur d'au moins deux
+  signatures ; gel irréversible au plus tard en phase 4). Le seuil et le nombre de
+  signataires restent dans ce dossier ;
 - [article 9](../../constitutions/mission.md) : 0005 parmi les décisions fondatrices (mission 6).

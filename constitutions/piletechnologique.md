@@ -9,6 +9,8 @@
 | Brique | Choix | Dossier |
 |---|---|---|
 | Registre des jetons | Blockchain **Arbitrum One**, standard **ERC-721** | [0003](../docs/decisions/0003-blockchain-arbitrum-one.md) |
+| Contrat du registre | **Solidity**, contrats audités **OpenZeppelin**, **proxy UUPS** | [0005](../docs/decisions/0005-contrat-du-registre.md) |
+| Gouvernance du registre | Mises à jour par un **`TimelockController`** d'OpenZeppelin d'au moins **7 jours**, piloté par une **multisignature Safe** de l'éditeur d'au moins deux signatures ; **gel irréversible** des mises à jour au plus tard en phase 4 | [0005](../docs/decisions/0005-contrat-du-registre.md) |
 | Comptes des utilisateurs | **Abstraction de compte ERC-4337**, signature par **passkey** | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Paiement des frais | **Paymaster ERC-4337** alimenté par l'éditeur | [0004](../docs/decisions/0004-frais-sponsorises.md) |
 | Implémentation du compte | **Safe** avec module **4337** et signataire **passkey** Safe (contrats audités, sans contrat de compte propre) | [0007](../docs/decisions/0007-portefeuille-safe-pimlico.md) |

@@ -11,9 +11,11 @@ import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 ///         UUPS) et paymaster, avec la gouvernance définitive dès l'initialisation.
 ///         L'adresse qui déploie ne fait que payer le gaz : elle ne reçoit aucun rôle, à
 ///         aucun moment, et le script le vérifie avant de consigner les adresses.
-/// @dev **Arbitrum One reste refusé** tant que le jalon 1 → 2 n'est pas franchi : décision
-///      0005 acceptée et formalités légales accomplies (constitution, art. 7 règle 7 ;
-///      roadmap). Lever ce refus est une modification consignée, pas une option.
+/// @dev **Arbitrum One reste refusé** tant que les conditions du premier déploiement de la
+///      décision 0005 (acceptée le 2026-11-24) ne sont pas remplies : formalités légales
+///      (art. 7 règle 7), audit externe sans point critique ouvert, signataires et procédure
+///      de signature, clé de sponsoring en coffre, licence. Lever ce refus est une
+///      modification consignée, pas une option.
 ///
 ///      Variables d'environnement :
 ///      - SIGNATAIRES, SEUIL, DELAI, SEL_SAFE : voir {ScriptEditeur._configurationGouvernance} ;
@@ -30,7 +32,7 @@ contract DeployerGouverne is ScriptEditeur {
     IEntryPoint internal constant ENTRY_POINT_V07 = IEntryPoint(0x0000000071727De22E5E9d8BAf0edAc6f37da032);
 
     function run() external returns (Gouvernance.Deploiement memory d) {
-        require(block.chainid != 42161, "Arbitrum One interdit : jalon 1 -> 2 non franchi (0005, formalites legales)");
+        require(block.chainid != 42161, "Arbitrum One interdit : conditions de deploiement de 0005 non remplies");
         bool testnet = Gouvernance.estTestnet(block.chainid);
         Gouvernance.Configuration memory c = _configurationGouvernance();
         address sponsor = vm.envAddress("SIGNATAIRE_SPONSOR");

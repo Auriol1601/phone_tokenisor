@@ -30,7 +30,7 @@ contract Scenario is ScriptEditeur {
     string internal constant CID_FICTIF = "bafkreifictifattestationchiffreephase1";
 
     function run() external {
-        require(block.chainid != 42161, "Arbitrum One interdit tant que 0005 n'est pas accepte");
+        require(block.chainid != 42161, "Arbitrum One interdit : scenario de test");
 
         RegistreJetons registre = RegistreJetons(_adresseRegistre());
         uint256 financement = vm.envOr("FINANCEMENT", uint256(0.001 ether));
