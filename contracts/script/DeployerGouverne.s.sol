@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: Apache-2.0
 pragma solidity 0.8.28;
 
 import {console} from "forge-std/Script.sol";
@@ -14,8 +14,8 @@ import {ScriptEditeur} from "./utils/ScriptEditeur.sol";
 /// @dev **Arbitrum One reste refusé** tant que les conditions du premier déploiement de la
 ///      décision 0005 (acceptée le 2026-11-24) ne sont pas remplies : formalités légales
 ///      (art. 7 règle 7), audit externe sans point critique ouvert, signataires et procédure
-///      de signature, clé de sponsoring en coffre, licence. Lever ce refus est une
-///      modification consignée, pas une option.
+///      de signature, clé de sponsoring en coffre (la licence est choisie : décision 0018).
+///      Lever ce refus est une modification consignée, pas une option.
 ///
 ///      Variables d'environnement :
 ///      - SIGNATAIRES, SEUIL, DELAI, SEL_SAFE : voir {ScriptEditeur._configurationGouvernance} ;

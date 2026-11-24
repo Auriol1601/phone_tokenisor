@@ -2,6 +2,7 @@
   "name": "phonetok-scenario",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Scénario de bout en bout du jalon 1 → 2 sur Arbitrum Sepolia (décision 0014)",
   "type": "module",
   "engines": {

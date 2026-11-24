@@ -37,6 +37,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0015](0015-recuperation-par-gardiens.md) | Récupération par gardiens : module Candide audité, gardiens 2 sur 3, délai de garde, graine de la clé de chiffrement partagée entre les gardiens | Accepté |
 | [0016](0016-donnees-personnelles-du-pilote.md) | Données personnelles du pilote : exécution du service avec acceptation expresse, cloud hors CEDEAO autorisé par l'ARTCI, journaux 3 ans, correspondant externe | Proposé — à valider par le juriste |
 | [0017](0017-chiffrement-post-quantique.md) | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519, enveloppe JOSE HPKE-9-KE, sauvegarde des gardiens comprise | Proposé — acceptation subordonnée à l'audit de la bibliothèque ML-KEM ou au WebCrypto natif |
+| [0018](0018-licence-du-code.md) | Licence : tout le code sous Apache-2.0, documentation sous CC BY 4.0 | Accepté |
 
 ## Questions ouvertes
 
@@ -48,9 +49,6 @@ Elles n'ont pas encore de dossier. Chacune en recevra un quand elle sera instrui
   comptes vérifiés ?
 - **Modèle économique** après la phase gratuite : abonnement revendeur ou prix par émission ?
 - **Rotation du pepper** compatible avec les HMAC inscrits sur la chaîne.
-- **Licence du code** (contrats, services, bibliothèques). Condition du premier déploiement
-  sur Arbitrum One ([0005](0005-contrat-du-registre.md#conditions-du-premier-déploiement-sur-arbitrum-one)) :
-  le code vérifié est public, et la mission 6 veut qu'il survive à l'éditeur.
 
 ## État du jalon 1 → 2 (au 2026-11-24)
 
@@ -70,7 +68,7 @@ natif).
 Le passage du pilote du testnet à Arbitrum One se fait ensuite, pendant la phase 2, aux
 conditions de [0005](0005-contrat-du-registre.md#conditions-du-premier-déploiement-sur-arbitrum-one) :
 audit externe du registre, du paymaster et de la gouvernance ; signataires et procédure de
-signature ; clé de sponsoring en coffre ; licence.
+signature ; clé de sponsoring en coffre. La licence est choisie ([0018](0018-licence-du-code.md)).
 
 ## Modèle
 
