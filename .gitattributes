@@ -1,6 +1,6 @@
 # Scripts exécutés sous Linux (conteneurs, Git Bash) : fins de ligne LF.
 *.sh text eol=lf
 Dockerfile text eol=lf
-# Sources Solidity : l'empreinte des sources entre dans les métadonnées, donc dans le code
-# octet. LF partout, pour un code octet reproductible (décision 0019).
+# Sources Solidity en LF partout : empreintes SHA-256 des fichiers identiques sur toutes les
+# plateformes, et compilation reproductible hors Foundry, qui normalise seul (décision 0019).
 *.sol text eol=lf

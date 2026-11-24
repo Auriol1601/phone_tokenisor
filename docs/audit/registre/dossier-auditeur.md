@@ -40,9 +40,12 @@ prime. Les choix du contrat sont dans la décision
 | `RegistreJetons` (implémentation) | `0x025a28261607f54caa296c1b130841f3683e1f7ef48d8266079781a136ac1514` | 11 239 octets |
 | `PaymasterRegistre` (immuables à zéro) | `0x82b2fff6b97ca460b37649ca29345b0e966dce3dfe85c3a00da2278618f77fda` | 6 491 octets |
 
-Les métadonnées incluent l'empreinte des sources : les fichiers `.sol` sont extraits en
-**LF** sur toutes les plateformes (`.gitattributes`). Sinon, une extraction Windows en CRLF
-changerait le code octet.
+Les fichiers `.sol` sont extraits en **LF** sur toutes les plateformes (`.gitattributes`).
+Les empreintes SHA-256 ci-dessus sont donc les mêmes partout. Foundry normalise de lui-même
+les fins de ligne avant de compiler : vérifié, un `RegistreJetons.sol` en CRLF donne le même
+code octet. En revanche, une compilation directe par solc, ou par un autre outil, dépend de
+l'empreinte exacte des sources, qui entre dans les métadonnées. Reconstruction depuis
+l'étiquette, dans un répertoire neuf, le 2026-11-24 : mêmes empreintes, même code octet.
 
 **Reproduire**
 

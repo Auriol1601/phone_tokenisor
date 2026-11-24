@@ -25,9 +25,11 @@ critique ouvert, rapport publié. Restaient à fixer :
   - les refus de `Gouvernance.verifier` ;
 - **Aderyn**, l'un des deux outils envisagés, **a été retiré par Cyfrin**. Son installateur
   officiel refuse d'installer, et les archives ne sont plus téléchargeables ;
-- avec `core.autocrlf`, une extraction Windows passe les sources en CRLF. Or l'empreinte
-  des sources entre dans les métadonnées, donc dans le code octet : il ne serait pas
-  reproductible d'une plateforme à l'autre.
+- avec `core.autocrlf`, une extraction Windows passe les sources en CRLF. Les empreintes
+  SHA-256 des fichiers changent alors d'une plateforme à l'autre. Foundry normalise les
+  fins de ligne avant de compiler, ce qui a été vérifié : le code octet ne change pas. Mais
+  une compilation directe par solc dépend de l'empreinte exacte des sources, qui entre dans
+  les métadonnées.
 
 ## Options
 
@@ -60,7 +62,9 @@ découle du retrait d'Aderyn.
      [dossier pour l'auditeur](../audit/registre/dossier-auditeur.md#1-version-à-auditer) :
      SHA-256 des fichiers du périmètre, keccak du code octet, réglages du compilateur.
    - Les fichiers `.sol` sont extraits en **LF** sur toutes les plateformes
-     (`.gitattributes`), pour un code octet reproductible.
+     (`.gitattributes`). Ainsi, les empreintes des fichiers sont les mêmes partout, et la
+     compilation hors Foundry est reproductible. La reconstruction depuis l'étiquette, dans
+     un répertoire neuf, a donné les mêmes empreintes et le même code octet.
    - Toute modification du périmètre après l'étiquette donne une nouvelle étiquette
      (`rc2`…), revue par l'auditeur sur la différence.
 2. **Tests et couverture** :
