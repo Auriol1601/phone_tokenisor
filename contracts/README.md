@@ -25,6 +25,7 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 | [test/utils/PreuvePossession.sol](test/utils/PreuvePossession.sol) | Défi EIP-712 et vérification de référence (ownerOf, ERC-1271, ERC-6492, statut) |
 | [test/Gouvernance.t.sol](test/Gouvernance.t.sol) | Gouvernance : mise à jour par le timelock, exécution anticipée refusée, annulation, revendeurs, gel irréversible, transfert sans rôle résiduel |
 | [test/GouvernanceSafe.t.sol](test/GouvernanceSafe.t.sol) | Même gouvernance avec une vraie Safe 2 sur 3, sur une copie d'Arbitrum Sepolia ; déploiement réel répété sur une copie d'Arbitrum One |
+| [test/CompatibiliteMiseAJour.t.sol](test/CompatibiliteMiseAJour.t.sol) | Contrôle du stockage avant une mise à jour : emplacements ERC-7201 figés ; mise à jour du registre déployé par son timelock, sur une copie de la chaîne, état comparé avant et après |
 | [test/](test/) | Tests unitaires, fuzzing, invariants, mise à jour UUPS |
 
 **Données fictives uniquement** (constitution, art. 7 règle 7) : le pepper de
@@ -199,6 +200,24 @@ forge script script/MiseAJourGouvernee.s.sol --sig "executer()" --rpc-url arbitr
   --account phonetok-sepolia --password-file "$K/phonetok-sepolia.mdp" \
   --sender <adresse du relais> --broadcast --slow
 ```
+
+**Avant de proposer une mise à jour** (décision 0005, procédure, étape 1) : la nouvelle
+implémentation est déployée et vérifiée, puis on contrôle la disposition du stockage.
+`forge inspect storageLayout` ne sert à rien ici : tout le stockage est en espaces de noms
+ERC-7201, et sa sortie est vide. Le contrôle se fait par :
+
+```sh
+DEPLOIEMENT_RPC_URL=<réseau> IMPLEMENTATION_CANDIDATE=<adresse vérifiée> \
+  forge test --match-contract CompatibiliteMiseAJour
+```
+
+`test_DispositionDuStockageFigee` fige l'emplacement de chaque champ, le nôtre et ceux
+d'OpenZeppelin. `test_MiseAJourDuRegistreDeploye` fait passer la mise à jour par le vrai
+timelock, sur une copie de la chaîne : la Safe programme, puis un tiers exécute. Il compare
+ensuite chaque jeton (détenteur, HMAC, revendeur, statut, CID, `tokenURI`, clé du
+revendeur), les rôles et l'auto-administration de `METTEUR_A_JOUR`. Sans
+`IMPLEMENTATION_CANDIDATE`, il prend le code courant. Si un test échoue, on ne propose
+pas.
 
 Les options `--account` et `--password-file` se répètent, une par compte ; un chemin
 contenant une espace doit être entre guillemets. L'opération en cours est consignée dans
