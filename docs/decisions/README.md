@@ -38,6 +38,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0016](0016-donnees-personnelles-du-pilote.md) | Données personnelles du pilote : exécution du service avec acceptation expresse, cloud hors CEDEAO autorisé par l'ARTCI, journaux 3 ans, correspondant externe | Proposé — à valider par le juriste |
 | [0017](0017-chiffrement-post-quantique.md) | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519, enveloppe JOSE HPKE-9-KE, sauvegarde des gardiens comprise | Proposé — acceptation subordonnée à l'audit de la bibliothèque ML-KEM ou au WebCrypto natif |
 | [0018](0018-licence-du-code.md) | Licence : tout le code sous Apache-2.0, documentation sous CC BY 4.0 | Accepté |
+| [0019](0019-preparation-audit-registre.md) | Préparation de l'audit externe du registre : version candidate `registre-audit-rc1`, Slither et Wake avec tri de chaque résultat, audit après l'avis du juriste sans attendre l'ARTCI | Accepté |
 
 ## Questions ouvertes
 
@@ -69,6 +70,9 @@ Le passage du pilote du testnet à Arbitrum One se fait ensuite, pendant la phas
 conditions de [0005](0005-contrat-du-registre.md#conditions-du-premier-déploiement-sur-arbitrum-one) :
 audit externe du registre, du paymaster et de la gouvernance ; signataires et procédure de
 signature ; clé de sponsoring en coffre. La licence est choisie ([0018](0018-licence-du-code.md)).
+L'audit est préparé ([0019](0019-preparation-audit-registre.md), [docs/audit/](../audit/README.md)) :
+consultation des cabinets sur accord de l'utilisateur, démarrage après l'avis du juriste sur
+[0016](0016-donnees-personnelles-du-pilote.md).
 
 ## Modèle
 

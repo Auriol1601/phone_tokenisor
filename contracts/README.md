@@ -31,6 +31,15 @@ règles : décision [0005](../docs/decisions/0005-contrat-du-registre.md).
 **Données fictives uniquement** (constitution, art. 7 règle 7) : le pepper de
 `ImeiFictif.sol` est public et ne sert qu'aux tests.
 
+**Licence** : Apache-2.0 ([LICENSE](../LICENSE), décision
+[0018](../docs/decisions/0018-licence-du-code.md)). Les sous-modules de `lib/` gardent la
+leur.
+
+**Audit externe** (avant le premier déploiement sur Arbitrum One) : version candidate
+`registre-audit-rc1`, [dossier pour l'auditeur](../docs/audit/registre/dossier-auditeur.md),
+[cahier des charges](../docs/audit/registre/cahier-des-charges.md). Voir
+[Avant une version candidate](#avant-une-version-candidate-décision-0019).
+
 ## Installation
 
 Prérequis : [Foundry](https://getfoundry.sh) (testé avec 1.5.1).
@@ -51,6 +60,36 @@ Sepolia (vrais contrats Safe et point d'entrée) ; ils sont ignorés si
 copie locale d'Arbitrum One si `ARBITRUM_ONE_RPC_URL` est défini (rien n'est diffusé).
 
 Le paquet npm `forge` peut masquer Foundry dans le `PATH` : utiliser `~/.foundry/bin/forge`.
+
+### Avant une version candidate (décision 0019)
+
+Couverture : 100 % exigé, sans régression, pour le registre, le paymaster et
+`Gouvernance.sol`. Les copies de chaîne doivent être actives :
+
+```sh
+export ARBITRUM_SEPOLIA_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
+export ARBITRUM_ONE_RPC_URL=https://arb1.arbitrum.io/rpc
+export DEPLOIEMENT_RPC_URL=$ARBITRUM_SEPOLIA_RPC_URL
+forge coverage --report summary --no-match-coverage "(test|lib)/"
+```
+
+Analyse statique : Slither et Wake (`uv tool install slither-analyzer eth-wake`), avec
+`~/.foundry/bin` en tête du `PATH`. Chaque résultat du périmètre est trié dans
+[analyse-statique.md](../docs/audit/registre/analyse-statique.md).
+
+```sh
+slither . --foundry-compile-all --filter-paths "lib/|test/" --exclude-dependencies
+slither-check-upgradeability . RegistreJetons
+wake up config   # dans une copie ; retirer "script" des exclude_paths de wake.toml
+wake detect all --min-impact info
+```
+
+Empreintes à consigner dans le dossier pour l'auditeur :
+
+```sh
+forge inspect RegistreJetons deployedBytecode | cast keccak
+forge inspect PaymasterRegistre deployedBytecode | cast keccak
+```
 
 ## Déploiement sur Arbitrum Sepolia
 
