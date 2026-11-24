@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
 import {IERC721Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {RegistreJetons} from "../src/RegistreJetons.sol";
 import {BaseRegistre} from "./utils/BaseRegistre.sol";
 
@@ -31,6 +32,18 @@ contract RegistreJetonsTest is BaseRegistre {
         RegistreJetons implementation = new RegistreJetons();
         vm.expectRevert(Initializable.InvalidInitialization.selector);
         implementation.initialize(alice, alice, alice);
+    }
+
+    /// @dev Une adresse nulle rendrait un rôle inattribuable : registre inadministrable ou figé.
+    function test_InitialisationRefuseLesAdressesNulles() public {
+        address implementation = address(new RegistreJetons());
+        address[3][3] memory cas = [[address(0), alice, alice], [alice, address(0), alice], [alice, alice, address(0)]];
+        for (uint256 i = 0; i < cas.length; i++) {
+            vm.expectRevert(RegistreJetons.AdresseNulle.selector);
+            new ERC1967Proxy(
+                implementation, abi.encodeCall(RegistreJetons.initialize, (cas[i][0], cas[i][1], cas[i][2]))
+            );
+        }
     }
 
     function test_EmplacementStockageErc7201() public pure {

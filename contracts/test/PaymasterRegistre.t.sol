@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 pragma solidity 0.8.28;
 
-import {IEntryPoint, PackedUserOperation} from "@openzeppelin/contracts/interfaces/IERC4337.sol";
+import {IEntryPoint, IEntryPointStake, PackedUserOperation} from "@openzeppelin/contracts/interfaces/IERC4337.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Paymaster} from "@openzeppelin/contracts/account/paymaster/Paymaster.sol";
 import {BaseRegistre} from "./utils/BaseRegistre.sol";
@@ -25,7 +25,11 @@ contract PaymasterRegistreTest is BaseRegistre {
         paymaster = new PaymasterRegistre(entryPoint, address(registre), sponsor, editeur);
     }
 
-    function _op(address cible, bytes memory donnees, uint8 operation) internal view returns (PackedUserOperation memory op) {
+    function _op(address cible, bytes memory donnees, uint8 operation)
+        internal
+        view
+        returns (PackedUserOperation memory op)
+    {
         op.sender = compte;
         op.callData = abi.encodeCall(ISafe4337Module.executeUserOp, (cible, 0, donnees, operation));
         op.accountGasLimits = bytes32((uint256(500_000) << 128) | 100_000);
@@ -139,6 +143,43 @@ contract PaymasterRegistreTest is BaseRegistre {
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
         vm.prank(alice);
         paymaster.retirer(payable(alice), 1);
+    }
+
+    function test_pointDEntreeImmuable() public view {
+        assertEq(address(paymaster.entryPoint()), address(entryPoint));
+        assertEq(address(paymaster.ENTRY_POINT()), address(entryPoint));
+    }
+
+    /// @dev Mise en jeu (ERC-7562) : réservée à l'éditeur, transmise telle quelle au point d'entrée.
+    function test_miseEnJeuReserveeALEditeur() public {
+        vm.deal(alice, 1 ether);
+        vm.startPrank(alice);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        paymaster.ajouterMise{value: 1 ether}(1 days);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        paymaster.debloquerMise();
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        paymaster.retirerMise(payable(alice));
+        vm.stopPrank();
+
+        vm.etch(address(entryPoint), hex"00");
+        bytes[3] memory appels = [
+            abi.encodeCall(IEntryPointStake.addStake, (1 days)),
+            abi.encodeCall(IEntryPointStake.unlockStake, ()),
+            abi.encodeCall(IEntryPointStake.withdrawStake, (payable(editeur)))
+        ];
+        for (uint256 i = 0; i < appels.length; i++) {
+            vm.mockCall(address(entryPoint), appels[i], "");
+        }
+        vm.deal(editeur, 1 ether);
+        vm.startPrank(editeur);
+        vm.expectCall(address(entryPoint), 1 ether, appels[0]);
+        paymaster.ajouterMise{value: 1 ether}(1 days);
+        vm.expectCall(address(entryPoint), appels[1]);
+        paymaster.debloquerMise();
+        vm.expectCall(address(entryPoint), appels[2]);
+        paymaster.retirerMise(payable(editeur));
+        vm.stopPrank();
     }
 
     function test_refuseLesAdressesNulles() public {

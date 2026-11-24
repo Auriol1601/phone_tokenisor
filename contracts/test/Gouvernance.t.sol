@@ -126,7 +126,9 @@ contract GouvernanceTest is Test {
         _programmer(address(registre), donnees, 0);
 
         vm.warp(block.timestamp + DELAI - 1);
-        vm.expectRevert(abi.encodeWithSelector(TimelockController.TimelockUnexpectedOperationState.selector, op, ETAT_PRET));
+        vm.expectRevert(
+            abi.encodeWithSelector(TimelockController.TimelockUnexpectedOperationState.selector, op, ETAT_PRET)
+        );
         _executer(address(registre), donnees, 0);
     }
 
@@ -157,7 +159,9 @@ contract GouvernanceTest is Test {
         _programmer(address(registre), donnees, 0);
 
         bytes32 annulateur = timelock.CANCELLER_ROLE();
-        vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, quiconque, annulateur));
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, quiconque, annulateur)
+        );
         vm.prank(quiconque);
         timelock.cancel(op);
 
@@ -168,7 +172,9 @@ contract GouvernanceTest is Test {
         assertFalse(timelock.isOperation(op));
 
         vm.warp(block.timestamp + DELAI);
-        vm.expectRevert(abi.encodeWithSelector(TimelockController.TimelockUnexpectedOperationState.selector, op, ETAT_PRET));
+        vm.expectRevert(
+            abi.encodeWithSelector(TimelockController.TimelockUnexpectedOperationState.selector, op, ETAT_PRET)
+        );
         _executer(address(registre), donnees, 0);
     }
 
@@ -177,12 +183,16 @@ contract GouvernanceTest is Test {
         bytes32 maj = registre.METTEUR_A_JOUR();
         address[3] memory intrus = [multisig, address(this), quiconque];
         for (uint256 i = 0; i < intrus.length; i++) {
-            vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], maj));
+            vm.expectRevert(
+                abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], maj)
+            );
             vm.prank(intrus[i]);
             registre.upgradeToAndCall(address(v2), "");
 
             // Personne ne peut non plus s'attribuer le rôle.
-            vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], maj));
+            vm.expectRevert(
+                abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], maj)
+            );
             vm.prank(intrus[i]);
             registre.grantRole(maj, intrus[i]);
         }
@@ -217,7 +227,9 @@ contract GouvernanceTest is Test {
         bytes32 gest = registre.GESTIONNAIRE_REVENDEURS();
         address[2] memory intrus = [address(this), address(timelock)];
         for (uint256 i = 0; i < intrus.length; i++) {
-            vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], gest));
+            vm.expectRevert(
+                abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, intrus[i], gest)
+            );
             vm.prank(intrus[i]);
             registre.autoriserRevendeur(bob, CLE_REVENDEUR);
         }
@@ -228,7 +240,9 @@ contract GouvernanceTest is Test {
         bytes32 gest = registre.GESTIONNAIRE_REVENDEURS();
         bytes32 admin = registre.DEFAULT_ADMIN_ROLE();
 
-        vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, multisig, admin));
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, multisig, admin)
+        );
         vm.prank(multisig);
         registre.grantRole(gest, successeur);
 
@@ -267,14 +281,18 @@ contract GouvernanceTest is Test {
         bytes memory reprise = abi.encodeCall(IAccessControl.grantRole, (maj, address(timelock)));
         _programmer(address(registre), reprise, "reprise");
         vm.warp(block.timestamp + DELAI);
-        vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, address(timelock), maj));
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, address(timelock), maj)
+        );
         _executer(address(registre), reprise, "reprise");
 
         // … ni mettre à jour le registre.
         bytes memory majV2 = Gouvernance.donneesMiseAJour(address(new RegistreJetonsV2()));
         _programmer(address(registre), majV2, "v2");
         vm.warp(block.timestamp + DELAI);
-        vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, address(timelock), maj));
+        vm.expectRevert(
+            abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, address(timelock), maj)
+        );
         _executer(address(registre), majV2, "v2");
 
         // Après le gel, la liste blanche peut encore être confiée à un successeur…
@@ -324,14 +342,200 @@ contract GouvernanceTest is Test {
         Gouvernance.transfererGouvernance(ancien, ancienPaymaster, nouveauTimelock, multisig, address(this));
 
         Gouvernance.verifierRoles(
-            Gouvernance.Deploiement(multisig, nouveauTimelock, ancien, address(0), ancienPaymaster), DELAI, address(this)
+            Gouvernance.Deploiement(multisig, nouveauTimelock, ancien, address(0), ancienPaymaster),
+            DELAI,
+            address(this)
         );
-        bytes32[4] memory roles =
-            [ancien.DEFAULT_ADMIN_ROLE(), ancien.METTEUR_A_JOUR(), ancien.GESTIONNAIRE_REVENDEURS(), ancien.REVENDEUR()];
+        bytes32[4] memory roles = [
+            ancien.DEFAULT_ADMIN_ROLE(), ancien.METTEUR_A_JOUR(), ancien.GESTIONNAIRE_REVENDEURS(), ancien.REVENDEUR()
+        ];
         for (uint256 i = 0; i < roles.length; i++) {
             assertFalse(ancien.hasRole(roles[i], address(this)), "role residuel");
         }
         assertEq(ancienPaymaster.owner(), multisig);
+    }
+
+    // ---------------------------------------------------------------------
+    // Vérification de la configuration : chaque écart est refusé
+    // ---------------------------------------------------------------------
+
+    /// @dev `Gouvernance.verifier` est le dernier contrôle du déploiement réel : il doit
+    ///      refuser toute configuration qui s'écarte de la décision 0005.
+    function test_VerificationRefuseChaqueEcart() public {
+        address t = address(timelock);
+        bytes32 admin = registre.DEFAULT_ADMIN_ROLE();
+        bytes32 maj = registre.METTEUR_A_JOUR();
+        bytes32 gest = registre.GESTIONNAIRE_REVENDEURS();
+
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.renounceRole, (admin, t)),
+            "Registre : DEFAULT_ADMIN_ROLE absent du timelock"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.renounceRole, (maj, t)),
+            "Registre : METTEUR_A_JOUR absent du timelock"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.revokeRole, (gest, multisig)),
+            "Registre : GESTIONNAIRE_REVENDEURS absent de la Safe"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (admin, multisig)),
+            "Registre : la Safe contourne le timelock"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (maj, multisig)),
+            "Registre : la Safe contourne le timelock"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (gest, t)),
+            "Registre : le timelock ne gere pas les revendeurs"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (admin, address(this))),
+            "Registre : role residuel du deployeur"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (maj, address(this))),
+            "Registre : role residuel du deployeur"
+        );
+        _ecart(
+            t,
+            address(registre),
+            abi.encodeCall(registre.grantRole, (gest, address(this))),
+            "Registre : role residuel du deployeur"
+        );
+
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.revokeRole, (timelock.PROPOSER_ROLE(), multisig)),
+            "Timelock : la Safe ne propose pas"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.revokeRole, (timelock.CANCELLER_ROLE(), multisig)),
+            "Timelock : la Safe n'annule pas"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.revokeRole, (timelock.EXECUTOR_ROLE(), address(0))),
+            "Timelock : execution non ouverte"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.renounceRole, (timelock.DEFAULT_ADMIN_ROLE(), t)),
+            "Timelock : pas auto-administre"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.grantRole, (timelock.DEFAULT_ADMIN_ROLE(), address(this))),
+            "Timelock : role residuel du deployeur"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.grantRole, (timelock.PROPOSER_ROLE(), address(this))),
+            "Timelock : role residuel du deployeur"
+        );
+        _ecart(
+            t,
+            t,
+            abi.encodeCall(timelock.grantRole, (timelock.CANCELLER_ROLE(), address(this))),
+            "Timelock : role residuel du deployeur"
+        );
+
+        _ecart(
+            multisig,
+            address(paymaster),
+            abi.encodeCall(paymaster.transferOwnership, (alice)),
+            "Paymaster : proprietaire autre que la Safe"
+        );
+
+        vm.expectRevert(bytes("Timelock : delai inattendu"));
+        this.verifierRoles(d, DELAI + 1, address(this));
+    }
+
+    function test_VerificationDeLaSafe() public {
+        address[] memory signataires = new address[](3);
+        (signataires[0], signataires[1], signataires[2]) = (makeAddr("s1"), makeAddr("s2"), makeAddr("s3"));
+        SafeFactice safe = new SafeFactice(signataires, 2);
+        Gouvernance.Configuration memory c = Gouvernance.Configuration(signataires, 2, DELAI, 0);
+        this.verifierSafe(address(safe), c, address(this));
+
+        vm.expectRevert(bytes("Safe : seuil inattendu"));
+        this.verifierSafe(address(safe), Gouvernance.Configuration(signataires, 3, DELAI, 0), address(this));
+
+        address[] memory deux = new address[](2);
+        (deux[0], deux[1]) = (signataires[0], signataires[1]);
+        vm.expectRevert(bytes("Safe : nombre de signataires inattendu"));
+        this.verifierSafe(address(safe), Gouvernance.Configuration(deux, 2, DELAI, 0), address(this));
+
+        address[] memory autres = new address[](3);
+        (autres[0], autres[1], autres[2]) = (signataires[0], signataires[1], alice);
+        vm.expectRevert(bytes("Safe : signataire manquant"));
+        this.verifierSafe(address(safe), Gouvernance.Configuration(autres, 2, DELAI, 0), address(this));
+
+        vm.expectRevert(bytes("Safe : le deployeur est signataire"));
+        this.verifierSafe(address(safe), c, signataires[0]);
+    }
+
+    function test_DelaiNulRefuseMemeSurTestnet() public {
+        address[] memory trois = new address[](3);
+        (trois[0], trois[1], trois[2]) = (makeAddr("s1"), makeAddr("s2"), makeAddr("s3"));
+        vm.expectRevert(bytes("Gouvernance : delai nul"));
+        this.exiger(Gouvernance.Configuration(trois, 2, 0, 0), true);
+    }
+
+    function test_TransactionSafeEchoueeSignalee() public {
+        SafeFactice safe = new SafeFactice(new address[](0), 0);
+        safe.faireEchouer();
+        vm.expectRevert(bytes("Safe : transaction echouee"));
+        this.executerParLaSafe(address(safe));
+    }
+
+    function verifierRoles(Gouvernance.Deploiement memory dep, uint256 delai, address deployeur) external view {
+        Gouvernance.verifierRoles(dep, delai, deployeur);
+    }
+
+    function verifierSafe(address safe, Gouvernance.Configuration memory c, address deployeur) external view {
+        Gouvernance.verifierSafe(safe, c, deployeur);
+    }
+
+    function executerParLaSafe(address safe) external {
+        Gouvernance.executerParLaSafe(safe, address(registre), "", "");
+    }
+
+    /// @dev Applique un écart (appel par `acteur`), vérifie qu'il est refusé, puis revient à
+    ///      la configuration conforme.
+    function _ecart(address acteur, address cible, bytes memory appel, string memory message) internal {
+        uint256 etat = vm.snapshotState();
+        vm.prank(acteur);
+        (bool ok,) = cible.call(appel);
+        assertTrue(ok, message);
+        vm.expectRevert(bytes(message));
+        this.verifierRoles(d, DELAI, address(this));
+        vm.revertToState(etat);
     }
 
     // ---------------------------------------------------------------------
@@ -360,5 +564,52 @@ contract GouvernanceTest is Test {
 
     function _implementation() internal view returns (address) {
         return address(uint160(uint256(vm.load(address(registre), EMPLACEMENT_IMPLEMENTATION))));
+    }
+}
+
+/// @dev Safe simulée pour les contrôles de `Gouvernance.verifierSafe` et
+///      `Gouvernance.executerParLaSafe` (la vraie Safe est testée dans GouvernanceSafe.t.sol).
+contract SafeFactice {
+    address[] internal proprietaires;
+    uint256 internal seuil;
+    bool internal echec;
+
+    constructor(address[] memory proprietaires_, uint256 seuil_) {
+        proprietaires = proprietaires_;
+        seuil = seuil_;
+    }
+
+    function faireEchouer() external {
+        echec = true;
+    }
+
+    function getOwners() external view returns (address[] memory) {
+        return proprietaires;
+    }
+
+    function getThreshold() external view returns (uint256) {
+        return seuil;
+    }
+
+    function isOwner(address a) external view returns (bool) {
+        for (uint256 i = 0; i < proprietaires.length; i++) {
+            if (proprietaires[i] == a) return true;
+        }
+        return false;
+    }
+
+    function execTransaction(
+        address,
+        uint256,
+        bytes calldata,
+        uint8,
+        uint256,
+        uint256,
+        uint256,
+        address,
+        address,
+        bytes memory
+    ) external view returns (bool) {
+        return !echec;
     }
 }
