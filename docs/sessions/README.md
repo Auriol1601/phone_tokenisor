@@ -23,6 +23,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 | 2026-11-23 | Formalités légales du pilote : inventaire des traitements, qualification de la blockchain et d'IPFS, dossier ARTCI, décision 0016 (jalon 1 → 2) | [2026-11-23-formalites-artci.md](2026-11-23-formalites-artci.md) |
 | 2026-11-24 | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519 (HPKE-9-KE), sauvegarde des gardiens comprise, décision 0017 (jalon 1 → 2) | [2026-11-24-chiffrement-post-quantique.md](2026-11-24-chiffrement-post-quantique.md) |
 | 2026-11-24 | Acceptation de la décision 0005 : contrôle du stockage avant mise à jour, audit externe avant Arbitrum One, amendement de la constitution (jalon 1 → 2) | [2026-11-24-acceptation-registre.md](2026-11-24-acceptation-registre.md) |
+| 2026-11-24 | Préparation de l'audit externe du registre : licence Apache-2.0 (0018), version candidate `registre-audit-rc1`, couverture 100 %, Slither et Wake, dossier pour l'auditeur et cahier des charges (0019) | [2026-11-24-preparation-audit.md](2026-11-24-preparation-audit.md) |
 
 ## Modèle
 
