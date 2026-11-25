@@ -145,7 +145,8 @@ passkey simulée n'a pas été conservée. Les limites d'exécution sont désorm
   signataire WebAuthn propre à la nouvelle passkey, voir [0015](0015-recuperation-par-gardiens.md).
 - La soumission par un **bundler public**, qui vérifie les règles ERC-7562 que le
   bundler de l'éditeur n'applique pas.
-- Le **service de sponsoring** et ses quotas (0008).
+- Le **service de sponsoring** et ses quotas (0008). Fait le 2026-11-25 : clé en coffre,
+  plafonds, quotas et rotation, voir [0021](0021-cle-de-sponsoring-en-coffre.md).
 
 **Compensations**
 - Aucun contrat de compte propre : seuls des contrats Safe audités et largement déployés.

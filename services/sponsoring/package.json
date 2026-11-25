@@ -1,0 +1,24 @@
+{
+  "name": "phonetok-sponsoring",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Service de sponsoring du paymaster : clé secp256k1 non exportable dans un coffre, quotas (décision 0021), phase 1",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "demarrer": "node src/serveur.ts",
+    "test": "node --test test/*.test.ts",
+    "verifier-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pkcs11js": "2.1.7",
+    "viem": "2.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

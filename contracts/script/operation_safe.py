@@ -61,7 +61,8 @@ APPELS_SAFE = {
     "revoquerRevendeur(address)": ("registre", "Révoquer un revendeur"),
     SIG_SCHEDULE: ("timelock", "Programmer une opération dans le timelock"),
     "cancel(bytes32)": ("timelock", "Annuler une opération programmée"),
-    "retirer(address,uint256)": ("paymaster", "Retirer des fonds du paymaster"),
+    # Paymaster en service, ou le précédent après une rotation de la clé de sponsoring (0021).
+    "retirer(address,uint256)": (("paymaster", "paymasterPrecedent"), "Retirer des fonds du paymaster"),
     "swapOwner(address,address,address)": ("multisig", "Remplacer un signataire de la Safe"),
     "addOwnerWithThreshold(address,uint256)": ("multisig", "Ajouter un signataire"),
     "removeOwner(address,address,uint256)": ("multisig", "Retirer un signataire"),
@@ -143,7 +144,7 @@ class Contexte:
         return self.dep.get(nom)
 
     def nom_de(self, adresse):
-        for cle in ("registre", "timelock", "paymaster", "multisig"):
+        for cle in ("registre", "timelock", "paymaster", "paymasterPrecedent", "multisig"):
             if self.dep.get(cle) and adr(self.dep[cle]) == adr(adresse):
                 return cle
         return None
@@ -419,18 +420,19 @@ def verifier_operation(ctx, op):
         nom = ctx.nom_de(op["cible"])
         print(f"\n  Appel : {libelle}")
         rap.info(f"{sig} {val}")
-        if nom != attendu:
-            rap.refuse(f"cible {op['cible']} : attendu « {attendu} », trouvé « {nom} »")
+        attendus = attendu if isinstance(attendu, tuple) else (attendu,)
+        if nom not in attendus:
+            rap.refuse(f"cible {op['cible']} : attendu « {' ou '.join(attendus)} », trouvé « {nom} »")
         else:
             rap.ok(f"cible : {nom} ({op['cible']})")
-        controler_appel(ctx, rap, sig, val, signataires)
+        controler_appel(ctx, rap, sig, val, signataires, op["cible"])
 
     if op.get("condensats") and op["condensats"] != condensats:
         rap.refuse("les condensats inscrits dans le fichier ne correspondent pas à son contenu")
     return rap, condensats, signataires, seuil
 
 
-def controler_appel(ctx, rap, sig, val, signataires):
+def controler_appel(ctx, rap, sig, val, signataires, cible=None):
     registre = ctx.contrat("registre")
     if sig.startswith("autoriserRevendeur"):
         revendeur, cle = val
@@ -441,7 +443,8 @@ def controler_appel(ctx, rap, sig, val, signataires):
         role = ctx.appel(registre, "REVENDEUR()(bytes32)")
         if ctx.appel(registre, "hasRole(bytes32,address)(bool)", role, revendeur) == "true":
             rap.alerte("déjà revendeur : l'opération remplace sa clé publique")
-        interdits = {adr(ctx.dep.get(k, ZERO)) for k in ("deployeur", "paymasterSignataire")}
+        interdits = {adr(ctx.dep.get(k, ZERO))
+                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent")}
         if adr(revendeur) in interdits | {adr(s) for s in signataires}:
             rap.refuse("le revendeur est une adresse de l'éditeur (déploiement, sponsoring, Safe)")
     elif sig.startswith("revoquerRevendeur"):
@@ -478,11 +481,16 @@ def controler_appel(ctx, rap, sig, val, signataires):
                 print("  --- fin de l'opération annulée ---")
     elif sig == "retirer(address,uint256)":
         vers, montant = val
-        solde = int(ctx.appel(ctx.contrat("paymaster"), "solde()(uint256)").split()[0])
+        pm = cible or ctx.contrat("paymaster")
+        solde = int(ctx.appel(pm, "solde()(uint256)").split()[0])
         rap.info(f"montant : {int(montant) / 1e18:.6f} ETH vers {vers} "
                  f"(dépôt actuel : {solde / 1e18:.6f} ETH)")
         if int(montant) > solde:
             rap.refuse("montant supérieur au dépôt")
+        if ctx.nom_de(pm) == "paymasterPrecedent":
+            rap.info("ancien paymaster (rotation de la clé de sponsoring, 0021) : son dépôt est rendu")
+        elif int(montant) == solde and solde > 0:
+            rap.alerte("vide le paymaster en service : le sponsoring s'arrête (mode de repli)")
     elif sig.startswith("swapOwner"):
         precedent, ancien, nouveau = val
         rap.info(f"sortant : {ancien}")
@@ -492,7 +500,8 @@ def controler_appel(ctx, rap, sig, val, signataires):
             rap.refuse("le signataire sortant n'est pas signataire")
         if adr(nouveau) in noms:
             rap.refuse("le signataire entrant l'est déjà")
-        interdits = {adr(ctx.dep.get(k, ZERO)) for k in ("deployeur", "paymasterSignataire")}
+        interdits = {adr(ctx.dep.get(k, ZERO))
+                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent")}
         if adr(nouveau) in interdits:
             rap.refuse("le signataire entrant est l'adresse de déploiement ou de sponsoring (0005)")
         attendu = SENTINELLE if noms and noms[0] == adr(ancien) else (
@@ -556,9 +565,15 @@ def preparer(args):
         cible, donnees = ctx.contrat("timelock"), cast("calldata", "cancel(bytes32)", p[0])
         desc = f"Annuler l'opération {p[0]} du timelock"
     elif t == "retirer-fonds":
-        cible = ctx.contrat("paymaster")
-        donnees = cast("calldata", "retirer(address,uint256)", p[0], p[1])
-        desc = f"Retirer {int(p[1]) / 1e18:g} ETH du paymaster vers {p[0]}"
+        # retirer-fonds <vers> <montant en wei | tout> [paymaster] : par défaut le paymaster
+        # en service ; après une rotation (0021), l'ancien, consigné sous paymasterPrecedent.
+        cible = p[2] if len(p) > 2 else ctx.contrat("paymaster")
+        if ctx.nom_de(cible) not in ("paymaster", "paymasterPrecedent"):
+            raise Refus(f"{cible} n'est ni le paymaster ni le paymaster précédent consignés")
+        montant = (ctx.appel(cible, "solde()(uint256)").split()[0] if p[1] == "tout" else p[1])
+        donnees = cast("calldata", "retirer(address,uint256)", p[0], montant)
+        quel = "l'ancien paymaster" if ctx.nom_de(cible) == "paymasterPrecedent" else "le paymaster"
+        desc = f"Retirer {int(montant) / 1e18:g} ETH de {quel} ({cible}) vers {p[0]}"
     elif t == "remplacer-signataire":
         noms = json.loads(cast("call", safe, "getOwners()(address[])", "--rpc-url", ctx.rpc,
                                "--json"))[0]

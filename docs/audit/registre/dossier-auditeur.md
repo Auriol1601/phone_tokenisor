@@ -226,7 +226,7 @@ de les éprouver, et de signaler tout invariant manquant.
 - La Safe de l'éditeur réunit trois signataires distincts, munis de portefeuilles
   matériels. Deux signatures suffisent.
 - Le service de sponsoring a une clé non exportable (KMS ou HSM). Il applique ses quotas
-  hors chaîne.
+  et ses plafonds hors chaîne (décision 0021 : AWS KMS en production, SoftHSM2 en phase 1).
 - Le pepper du HMAC ne sort pas du coffre. Le service de consultation ne remet le HMAC
   qu'à un revendeur authentifié, par jeton d'API lié à son adresse (0014).
 - Les contrats tiers du § 7 sont corrects.
@@ -305,7 +305,12 @@ Ils sont utilisés **tels quels**. Leur code n'est pas dans le périmètre ; leu
   eux ou par Safe{Wallet}, car `vm.sign` de `ScriptEditeur` ne fonctionne pas avec un
   portefeuille matériel. La logique des transactions reste celle de `Gouvernance.sol`, que
   l'outil reproduit (`autotest`). Leur lecture est bienvenue, mais facultative.
-- Services hors chaîne : consultation et HMAC, sponsoring, IPFS, indexeur.
+- Services hors chaîne : consultation et HMAC, sponsoring (`services/sponsoring`,
+  décision 0021), IPFS, indexeur. Le service de sponsoring signe le condensat de
+  `condensatASigner` avec une clé secp256k1 de coffre. `test/SponsoringCoffre.t.sol`
+  vérifie qu'une signature de ce coffre est acceptée par `PaymasterRegistre`, et que sa
+  forme à `s` haut est refusée. Ce test s'ajoute après `rc1` : il ne change pas le code
+  audité.
 - Bibliothèques d'attestation (décisions 0006 et 0017) : audit distinct, décidé avec 0017.
 - Applications.
 

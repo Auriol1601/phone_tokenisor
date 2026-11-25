@@ -8,13 +8,27 @@ transactions détaillées sont dans `broadcast/Deployer.s.sol/<chainId>/`.
 |---|---|---|---|---|
 | Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0x49FD205e2aB2B3D24892C6dc74C9B206774915a9`](https://sepolia.arbiscan.io/address/0x49FD205e2aB2B3D24892C6dc74C9B206774915a9#code) (depuis le 2026-11-25, code de `registre-audit-rc1` ; précédentes : [`0x90Da…10Ec`](https://sepolia.arbiscan.io/address/0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec#code), [`0xeF87…0D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code)) | [421614.json](421614.json) |
 
-**Paymaster** ([script/DeployerPaymaster.s.sol](../script/DeployerPaymaster.s.sol), décision
-0007) : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085#code)
-sur Arbitrum Sepolia, pour le point d'entrée v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
-Signataire du sponsoring : l'adresse de testnet ci-dessous ; propriétaire : la Safe de
-l'éditeur depuis le 2026-11-20 (voir Gouvernance). Code vérifié
-sur Arbiscan et Sourcify. Clés `paymaster`, `paymasterSignataire` et `entryPoint` du
-fichier JSON.
+**Paymaster** ([script/DeployerPaymaster.s.sol](../script/DeployerPaymaster.s.sol), décisions
+0007 et [0021](../../docs/decisions/0021-cle-de-sponsoring-en-coffre.md)) :
+[`0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2`](https://sepolia.arbiscan.io/address/0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2#code)
+sur Arbitrum Sepolia depuis le 2026-11-25, pour le point d'entrée v0.7
+`0x0000000071727De22E5E9d8BAf0edAc6f37da032`. Code de `registre-audit-rc1`, vérifié sur
+Sourcify (`exact_match`) et Arbiscan.
+- Clé de sponsoring : `0x4c2cEe6F89DcEb3177B0e464a3b3916aC2566b65`, générée dans le coffre
+  SoftHSM2 du [service de sponsoring](../../services/sponsoring/README.md), dont elle ne
+  sort pas.
+- Propriétaire : la Safe de l'éditeur, dès le déploiement.
+- Clés du fichier JSON : `paymaster`, `paymasterSignataire`, `proprietairePaymaster` et
+  `entryPoint`.
+
+**Paymaster précédent** : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085)
+(2026-11-18 au 2026-11-25). Sa clé était le keystore de l'adresse de testnet ; il appartient
+à la Safe depuis le 2026-11-20. Son dépôt a été entièrement retiré par la Safe le
+2026-11-25 ([opération](operations-421614/README.md)) : il est inerte. Clés
+`paymasterPrecedent` et `paymasterSignatairePrecedent`.
+
+[sponsoring-coffre-421614.json](sponsoring-coffre-421614.json) : vecteur d'une signature
+du coffre, vérifié par `test/SponsoringCoffre.t.sol`.
 
 Les contrats Safe (compte, module 4337, passkey) ne sont pas déployés par le projet : ils
 existent déjà, aux mêmes adresses sur toutes les chaînes. Voir
@@ -44,8 +58,8 @@ Depuis le 2026-11-20, sur Arbitrum Sepolia :
 Signataires de la Safe : trois keystores de test hors dépôt (`phonetok-signataire-1` à
 `-3`), en tenant lieu des portefeuilles matériels de production. L'adresse de testnet
 `0x267341DB1EE209465dC285e894a13BF847274391` (keystore `phonetok-sepolia`) n'a **plus aucun
-rôle** : elle relaie, sert de bundler et signe le sponsoring. Clés `multisig`, `timelock`,
-`delaiTimelock`, `signataires`, `seuil` du fichier JSON.
+rôle** : elle relaie et sert de bundler. Elle a signé le sponsoring jusqu'au 2026-11-25.
+Clés `multisig`, `timelock`, `delaiTimelock`, `signataires`, `seuil` du fichier JSON.
 
 **Mise à jour du 2026-11-20** : [mise-a-jour-421614.json](mise-a-jour-421614.json). La Safe
 a programmé `upgradeToAndCall(0x90Da…10Ec)` ; l'exécution anticipée a été refusée ; un tiers

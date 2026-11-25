@@ -1,7 +1,8 @@
 /**
- * Opérations de l'adresse de testnet de l'éditeur (administrateur du registre, bundler,
- * service de sponsoring) par `cast` et le keystore chiffré de Foundry : la clé privée ne
- * transite jamais par ce script.
+ * Opérations des adresses de testnet de l'éditeur (relais et bundler ; signataires de test de
+ * la Safe) par `cast` et le keystore chiffré de Foundry : la clé privée ne transite jamais
+ * par ce script. La clé de sponsoring n'en fait plus partie : elle est dans le coffre du
+ * service de sponsoring (décision 0021).
  *
  * Appels asynchrones : un appel synchrone bloquerait la boucle d'événements de Node
  * pendant l'attente du reçu, et les connexions HTTP inactives fermées entre-temps par le
@@ -81,7 +82,7 @@ export class Administrateur {
     return recu.transactionHash;
   }
 
-  /** Signe un condensat tel quel (signature du service de sponsoring) : r ‖ s ‖ v. */
+  /** Signe un condensat tel quel (signature d'une transaction Safe) : r ‖ s ‖ v. */
   async signerCondensat(condensat: Hex): Promise<Hex> {
     return (await this.executer(["wallet", "sign", "--no-hash", condensat, ...this.compte])) as Hex;
   }

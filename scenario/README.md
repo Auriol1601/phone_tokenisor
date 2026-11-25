@@ -25,7 +25,9 @@ la phase 1 :
 11. il récupère la clé de son attestation auprès de deux gardiens ;
 12. CU1 — avec sa nouvelle passkey, le vendeur prouve sa possession et ne révèle que les
     champs demandés ; l'acquéreur vérifie la preuve (ERC-1271) et la présentation ;
-13. CU2 — cession sponsorisée vers le compte de l'acquéreur ;
+13. CU2 — cession sponsorisée vers le compte de l'acquéreur : le service de sponsoring la
+    signe avec sa clé en coffre ([0021](../docs/decisions/0021-cle-de-sponsoring-en-coffre.md)) ;
+    il refuse ensuite trois demandes non sponsorisables, sans rien signer ;
 14. CU3 — l'acquéreur déclare le vol (sa première opération déploie son compte et inscrit ses
     gardiens) ; sans le propriétaire, le revendeur transmet IMEI et numéro de série par
     divulgation sélective ;
@@ -41,6 +43,7 @@ la phase 1 :
 | [src/administrateur.ts](src/administrateur.ts) | Opérations de l'éditeur par `cast` et son keystore |
 | [src/multisig.ts](src/multisig.ts) | Safe de l'éditeur : transactions signées par ses signataires (keystores de test), relayées par l'éditeur |
 | [src/service.ts](src/service.ts) | Client du service de consultation, jetons d'API |
+| [src/sponsoring.ts](src/sponsoring.ts) | Client du service de sponsoring (décision 0021) |
 | [../attestation/](../attestation/README.md) | Attestation : SD-JWT, chiffrement, IPFS, vérification (décision 0006) |
 | [test/vecteurs.test.ts](test/vecteurs.test.ts) | Le portage reproduit Solidity et la chaîne |
 
@@ -48,8 +51,9 @@ la phase 1 :
 
 Prérequis : Node 22.18 ou plus, Foundry (`cast` dans le `PATH`, keystore
 `phonetok-sepolia` et son mot de passe dans `~/.foundry/phonetok-sepolia.mdp`), Docker, le
-service de consultation et le nœud IPFS démarrés (voir
-[services/consultation](../services/consultation/README.md) et
+service de consultation, le service de sponsoring et le nœud IPFS démarrés (voir
+[services/consultation](../services/consultation/README.md),
+[services/sponsoring](../services/sponsoring/README.md) et
 [services/ipfs](../services/ipfs/README.md)), dépendances de
 [attestation/](../attestation/README.md) installées (`npm ci`).
 
@@ -62,7 +66,7 @@ npm test                       # vecteurs (lecture seule)
 ```
 
 Variables : `ARBITRUM_SEPOLIA_RPC_URL`, `URL_SERVICE` (défaut `http://localhost:8080`),
-`CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `COMPTES_SIGNATAIRES` (signataires de la Safe, défaut
+`URL_SPONSORING` (défaut `http://localhost:8090`), `CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `COMPTES_SIGNATAIRES` (signataires de la Safe, défaut
 `phonetok-signataire-1,phonetok-signataire-2`, mots de passe dans `~/.foundry/<nom>.mdp`), `URL_IPFS_API` (défaut `http://127.0.0.1:5001`),
 `URL_IPFS_PASSERELLE` (défaut `http://127.0.0.1:8081`).
 

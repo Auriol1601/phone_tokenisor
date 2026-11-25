@@ -1,0 +1,27 @@
+# Phase 1 : testnet uniquement. Voir README.md.
+services:
+  sponsoring:
+    build: .
+    image: phonetok-sponsoring:phase1
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      # Paymaster dont la clé est dans ce coffre (contracts/deployments/421614.json).
+      PAYMASTER: "${PAYMASTER:?adresse du paymaster attendue}"
+      URL_NOEUD: "https://sepolia-rollup.arbitrum.io/rpc"
+      VALIDITE: "600"
+      QUOTA_COMPTE_JOUR: "5"
+      QUOTA_COMPTE_MOIS: "20"
+      QUOTA_TRANSFERTS_JETON_MOIS: "3"
+      QUOTA_REVENDEUR_JOUR: "100"
+      # 25 % du dépôt cible par 24 h ; sur Sepolia, dépôt de 0,003 ETH.
+      BUDGET_JOURNALIER_WEI: "750000000000000"
+    volumes:
+      - coffre:/var/lib/softhsm
+      - etat:/var/lib/sponsoring
+      - journal:/var/log/sponsoring
+
+volumes:
+  coffre:
+  etat:
+  journal:

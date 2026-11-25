@@ -29,7 +29,8 @@
  * jetables en mémoire seulement ; l'adresse de l'éditeur signe par `cast` et son keystore.
  * Gouvernance (décision 0005) : les revendeurs sont autorisés et révoqués par la Safe de
  * l'éditeur (2 signatures sur 3, keystores de test) ; l'adresse de l'éditeur n'a aucun rôle
- * dans le registre, elle relaie, sert de bundler et signe le sponsoring.
+ * dans le registre, elle relaie et sert de bundler. Le sponsoring est signé par le service de
+ * sponsoring, dont la clé secp256k1 est dans un coffre et n'en sort pas (décision 0021).
  * Prérequis : service de consultation (services/consultation) et nœud IPFS (services/ipfs)
  * démarrés (`docker compose up -d`).
  */
@@ -124,6 +125,7 @@ import {
   type Recuperation,
 } from "./safe-passkey.ts";
 import { creerJetonApi, revoquerJetonApi, ServiceConsultation } from "./service.ts";
+import { ServiceSponsoring } from "./sponsoring.ts";
 
 const CHAINE = arbitrumSepolia.id;
 const RPC = process.env.ARBITRUM_SEPOLIA_RPC_URL ?? "https://sepolia-rollup.arbitrum.io/rpc";
@@ -133,6 +135,7 @@ const deploiements = JSON.parse(
 const REGISTRE = deploiements.registre;
 const PAYMASTER = deploiements.paymaster;
 const SERVICE = process.env.URL_SERVICE ?? "http://localhost:8080";
+const SPONSORING = process.env.URL_SPONSORING ?? "http://localhost:8090";
 const VERIFICATEUR = "https://acquereur.phonetok.test";
 /** Champs que l'acquéreur demande (CU2), puis ceux que le revendeur transmet aux forces de l'ordre (CU3). */
 const CHAMPS_ACQUEREUR: Champ[] = ["modele", "date_vente", "facture"];
@@ -229,8 +232,12 @@ exiger((await client.getChainId()) === 421614, "nœud sur Arbitrum Sepolia (jama
 exiger(await service.sante(), `service de consultation joignable (${SERVICE})`);
 exiger(await ipfs.sante(), `nœud IPFS joignable (${ipfs.api})`);
 const editeur = await Administrateur.ouvrir(RPC);
+const sponsoring = new ServiceSponsoring(SPONSORING);
+const santeSponsoring = await sponsoring.sante();
+exiger(santeSponsoring?.ok === true && isAddressEqual(santeSponsoring.paymaster, PAYMASTER), `service de sponsoring joignable (${SPONSORING}), pour le paymaster consigné`);
 const signatairePaymaster = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "SIGNATAIRE" });
-exiger(isAddressEqual(signatairePaymaster, editeur.adresse), "l'adresse de l'éditeur est le signataire du paymaster");
+exiger(isAddressEqual(signatairePaymaster, santeSponsoring!.signataire), "la clé du coffre du service est le signataire immuable du paymaster (décision 0021)");
+exiger(!isAddressEqual(signatairePaymaster, editeur.adresse), "la clé de sponsoring n'est pas l'adresse de l'éditeur (relais et bundler)");
 const { multisig: adresseMultisig, timelock: TIMELOCK } = deploiements;
 exiger(adresseMultisig && TIMELOCK, "gouvernance du registre consignée : Safe de l'éditeur et timelock (décision 0005)");
 const multisig = await MultisigEditeur.ouvrir(client, RPC, adresseMultisig!, editeur);
@@ -684,8 +691,10 @@ async function executer(
     prixMax: (baseFeePerGas ?? 0n) * 3n,
   });
   op.paymasterAndData = entetePaymaster(PAYMASTER, GAZ.paymaster, 0n);
-  const aSigner = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "condensatASigner", args: [op, 0, 0] });
-  op.paymasterAndData = concat([op.paymasterAndData, toHex(0, { size: 6 }), toHex(0, { size: 6 }), await editeur.signerCondensat(aSigner)]);
+  const sponsorisee = await sponsoring.sponsoriser(op);
+  if (!sponsorisee.ok) throw new Error(`sponsoring refusé (${sponsorisee.code}) : ${sponsorisee.erreur}`);
+  exiger(isAddressEqual(sponsorisee.signataire, signatairePaymaster), "opération signée par le coffre du service de sponsoring");
+  op.paymasterAndData = sponsorisee.paymasterAndData;
   op.signature = await signerOperation(client, op, p, options.signataire);
 
   const donneesLot = encodeFunctionData({ abi: ABI_POINT_ENTREE, functionName: "handleOps", args: [[op], editeur.adresse] });
@@ -723,6 +732,34 @@ exiger((await client.getBalance({ address: compteVendeur })) === 0n, "le vendeur
 exiger((await verifier(client, REGISTRE, defiRecu, preuveVendeur)) === "autre_detenteur", "l'ancienne preuve du vendeur ne vaut plus");
 const apresCession = await service.statut(imei, idJeton);
 exiger(apresCession.corps.statut === "actif" && apresCession.corps.concordant === true, "consultation : toujours « actif », même jeton");
+
+etape("Sponsoring : demandes refusées par le service, rien n'est signé (décision 0021)");
+{
+  const nonce = await client.readContract({ address: ENTRY_POINT_V07, abi: ABI_POINT_ENTREE, functionName: "getNonce", args: [compteVendeur, 0n] });
+  const prixDeBase = (await client.getBlock()).baseFeePerGas ?? 0n;
+  const demande = (cible: Address, donnees: Hex, prixMax = prixDeBase * 3n) => {
+    const op = operation({
+      compte: compteVendeur,
+      nonce,
+      codeInit: "0x",
+      cible,
+      donnees,
+      gazVerification: GAZ.validation,
+      gazAppel: GAZ.transfert,
+      gazPreVerification: GAZ.preVerification,
+      prixMax,
+    });
+    op.paymasterAndData = entetePaymaster(PAYMASTER, GAZ.paymaster, 0n);
+    return sponsoring.sponsoriser(op);
+  };
+  const cessionRejouee = encodeFunctionData({ abi: ABI_REGISTRE, functionName: "transferFrom", args: [compteVendeur, compteVendeur, idJeton] });
+  const horsRegistre = await demande(MODULE, cessionRejouee);
+  exiger(!horsRegistre.ok && horsRegistre.code === 422 && /registre/.test(horsRegistre.erreur), "refusé : appel hors du registre (module de récupération)");
+  const dejaCede = await demande(REGISTRE, cessionRejouee);
+  exiger(!dejaCede.ok && dejaCede.code === 422 && /échouerait/.test(dejaCede.erreur), "refusé : cession d'un jeton que le compte ne détient plus (simulation sur la chaîne)");
+  const prixExcessif = await demande(REGISTRE, cessionRejouee, prixDeBase * 100n + 1n);
+  exiger(!prixExcessif.ok && prixExcessif.code === 422 && /maxFeePerGas/.test(prixExcessif.erreur), "refusé : prix du gaz au-delà du plafond");
+}
 
 etape("CU3 — l'acquéreur déclare le vol, la consultation l'affiche");
 exiger(!(await client.getCode({ address: compteAcquereur })), "le compte de l'acquéreur n'est pas encore déployé");
@@ -815,6 +852,7 @@ writeFileSync(
       date: new Date().toISOString(),
       registre: REGISTRE,
       paymaster: PAYMASTER,
+      signataireSponsoring: signatairePaymaster,
       revendeur: revendeur.address,
       compteVendeur,
       compteAcquereur,

@@ -171,15 +171,28 @@ python -I script/mesurer_couts.py broadcast/ScenarioCompte.s.sol/421614/run-late
 ```
 
 `DeployerPaymaster` déploie le paymaster pour le registre de `deployments/<chainId>.json`,
-l'alimente (`DEPOT`, défaut 0,003 ETH) et y ajoute son adresse. Le signataire du
-sponsoring est par défaut l'adresse qui déploie (`SIGNATAIRE_SPONSOR` sinon).
+l'alimente (`DEPOT`, défaut 0,003 ETH) et y consigne son adresse, l'ancien passant sous
+`paymasterPrecedent`. Il sert aussi à la **rotation** de la clé de sponsoring (décision
+[0021](../docs/decisions/0021-cle-de-sponsoring-en-coffre.md)) :
+- `SIGNATAIRE_SPONSOR` : adresse de la clé générée dans le coffre du
+  [service de sponsoring](../services/sponsoring/README.md). Le script la refuse si elle est
+  l'adresse de déploiement ou un signataire de la Safe ;
+- `PROPRIETAIRE_PAYMASTER` : par défaut la Safe consignée ;
+- ensuite, la Safe retire le dépôt de l'ancien :
+  `operation_safe.py preparer retirer-fonds <vers> tout <ancien paymaster>`.
+
+Sans `SIGNATAIRE_SPONSOR`, la clé est l'adresse qui déploie : c'était le cas du premier
+paymaster, le 2026-11-18.
 
 `ScenarioCompte` émet un jeton vers un compte Safe A pas encore déployé. A, sans ETH,
 déclare le vol, revient à « actif » et cède le jeton à B, tout cela payé par le paymaster ;
 B, sans paymaster, paie lui-même (mode de repli) ; A détruit enfin le jeton. L'adresse qui
 diffuse sert de **bundler** (elle appelle `EntryPoint.handleOps`) et de **service de
-sponsoring** (elle doit être le signataire du paymaster). Les passkeys sont simulées par
-des clés P-256 jetables.
+sponsoring** : elle doit être le signataire du paymaster. Depuis la rotation du 2026-11-25,
+la clé du paymaster en service est dans un coffre. Rejouer `ScenarioCompte` demande donc
+un paymaster de test déployé sans `SIGNATAIRE_SPONSOR`. Le scénario de bout en bout
+([scenario/](../scenario/README.md)) passe, lui, par le service de sponsoring. Les passkeys
+sont simulées par des clés P-256 jetables.
 
 `mesurer_couts.py` décode chaque `handleOps`, vérifie le succès de l'opération
 (`UserOperationEvent` : un échec n'annule pas la transaction) et donne le gaz facturé au
