@@ -6,7 +6,7 @@ transactions détaillées sont dans `broadcast/Deployer.s.sol/<chainId>/`.
 
 | Réseau | chainId | Registre (proxy) | Implémentation | Fichier |
 |---|---|---|---|---|
-| Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec`](https://sepolia.arbiscan.io/address/0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec#code) (depuis le 2026-11-20 ; précédente : [`0xeF87…0D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code)) | [421614.json](421614.json) |
+| Arbitrum Sepolia | 421614 | [`0x43bb930C544036027269B5Fb706b0088389D3524`](https://sepolia.arbiscan.io/address/0x43bb930C544036027269B5Fb706b0088389D3524) | [`0x49FD205e2aB2B3D24892C6dc74C9B206774915a9`](https://sepolia.arbiscan.io/address/0x49FD205e2aB2B3D24892C6dc74C9B206774915a9#code) (depuis le 2026-11-25, code de `registre-audit-rc1` ; précédentes : [`0x90Da…10Ec`](https://sepolia.arbiscan.io/address/0x90Da6B5e6F868b4129c67996faBBbEe37d5510Ec#code), [`0xeF87…0D28`](https://sepolia.arbiscan.io/address/0xeF8735f2121d9C8f84F09Ee60161Fa87f4c90D28#code)) | [421614.json](421614.json) |
 
 **Paymaster** ([script/DeployerPaymaster.s.sol](../script/DeployerPaymaster.s.sol), décision
 0007) : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085#code)
@@ -51,6 +51,18 @@ rôle** : elle relaie, sert de bundler et signe le sponsoring. Clés `multisig`,
 a programmé `upgradeToAndCall(0x90Da…10Ec)` ; l'exécution anticipée a été refusée ; un tiers
 l'a exécutée après le délai. La nouvelle implémentation rend `METTEUR_A_JOUR`
 auto-administré (gel irréversible).
+
+**Mise à jour du 2026-11-25** (répétition de la procédure de signature, décision 0020) :
+la Safe a programmé `upgradeToAndCall(0x49FD…15a9)` par l'outil autonome
+[operation_safe.py](../script/operation_safe.py), sans service de Safe ; un tiers l'a
+exécutée après le délai. Une mise à jour suspecte a été programmée puis annulée au cours du
+même exercice. Fichiers : [repetition-signature-421614/](repetition-signature-421614/README.md).
+
+**État de vérification du code relevé le 2026-11-25 sur Sourcify** (API v2) :
+- vérifiés : le proxy, le timelock et `0x49FD…15a9` (`exact_match`) ;
+- **non trouvés** : `0x90Da…10Ec`, `0xeF87…0D28` et le paymaster `0xFFE0…6085`, que ce
+  dossier disait vérifiés. Le code reste lisible sur Arbiscan. Leur republication est
+  reportée.
 
 Avant le 2026-11-20, les trois rôles et la propriété du paymaster étaient détenus par
 l'adresse de testnet.

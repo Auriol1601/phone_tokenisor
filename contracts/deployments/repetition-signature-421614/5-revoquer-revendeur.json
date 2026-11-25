@@ -1,0 +1,43 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "revoquer-revendeur",
+  "description": "Révoquer le revendeur 0xc13Da2Fed1446051734903A37f2716C14CFbe854",
+  "parametres": [
+    "0xc13Da2Fed1446051734903A37f2716C14CFbe854"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0x43bb930C544036027269B5Fb706b0088389D3524",
+  "valeur": "0",
+  "donnees": "0x741f95d9000000000000000000000000c13da2fed1446051734903a37f2716c14cfbe854",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 9,
+  "preparee": "2026-11-25T10:15:44+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0x05743f46eb053c85fddfa8d203b5af5e5a37e2468fa3368c3afe3abb8659e3f2",
+    "safeTx": "0x70f5c6a662a63f92127c71492ff49ecac95d1a02444ff70c810d0b0a6653a815"
+  },
+  "signatures": [
+    {
+      "signataire": "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+      "mode": "message",
+      "signature": "0xa1e30bb693d189c9918213138902c7d7513988ed7183f181ed500ecb8ccaafea1157454653471d472f47de801f021d3e449edf612724c8d0bab3fe50c5868a8b1c"
+    },
+    {
+      "signataire": "0x561Eb65e80C5A0B30A66e08db0a3fC0ea0FAACEb",
+      "mode": "eip712",
+      "signature": "0x44b05dbc07e217597c8af552597c0cb45bc89a8c1a7a21abd212a45e25da1b246c197ad813b1697e061d066445082b9ab8aa0d5e1684b256e8d4010f97e14be41c"
+    }
+  ],
+  "execution": {
+    "transaction": "0xcefa45014e4e5c804c4260f9f53de1e6d56b4f47ff1d8e2c24162b3ea9fb0f81",
+    "bloc": 332568543,
+    "succes": true
+  }
+}

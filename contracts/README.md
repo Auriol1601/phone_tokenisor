@@ -133,11 +133,14 @@ cas. `--password-file <fichier hors dépôt>` évite la saisie du mot de passe.
 Le script écrit les adresses dans `deployments/<chainId>.json` (421614 pour Arbitrum
 Sepolia), **avant** l'envoi des transactions : ne le commiter qu'après
 `ONCHAIN EXECUTION COMPLETE & SUCCESSFUL`. `ETHERSCAN_API_KEY` doit être définie pour
-toute commande `forge verify-contract`, même vers Sourcify (qui, lui, ne s'en sert pas).
-Vérification complémentaire sur Sourcify :
+toute commande `forge verify-contract`. Vérification complémentaire sur Sourcify :
+`forge verify-contract --verifier sourcify` interroge Etherscan avec Foundry 1.5.1, et
+échoue sans clé valide (constat du 2026-11-25). Le script suivant soumet directement
+l'entrée JSON standard du compilateur à l'API v2 de Sourcify, qui transmet aussi à
+Arbiscan :
 
 ```sh
-forge verify-contract <implementation> src/RegistreJetons.sol:RegistreJetons --chain 421614 --verifier sourcify
+python -I script/publier_sourcify.py <adresse> src/RegistreJetons.sol:RegistreJetons <hash de la tx de création> --chaine 421614
 ```
 
 Variables facultatives : `ADMINISTRATEUR`, `GESTIONNAIRE_REVENDEURS`, `METTEUR_A_JOUR`
@@ -264,6 +267,33 @@ Les options `--account` et `--password-file` se répètent, une par compte ; un 
 contenant une espace doit être entre guillemets. L'opération en cours est consignée dans
 `deployments/mise-a-jour-<chainId>.json`. Avant l'échéance, l'exécution est refusée par le
 timelock (`TimelockUnexpectedOperationState`) ; un tiers peut le constater par `cast call`.
+
+**Signature par portefeuille matériel** (décision 0020) : `vm.sign`, utilisé par
+`ScriptEditeur`, ne fonctionne pas avec un Ledger ou un Trezor. Les scripts ci-dessus ne
+signent donc pour la Safe qu'avec des keystores de test. En production, les transactions de
+la Safe passent :
+- par Safe{Wallet} ;
+- ou par l'outil autonome [script/operation_safe.py](script/operation_safe.py), qui ne
+  dépend d'aucun service de Safe (Python 3 et `cast`).
+
+Dans les deux cas, l'outil vérifie avant toute signature. Procédure des signataires :
+[docs/exploitation/procedure-signature-safe.md](../docs/exploitation/procedure-signature-safe.md).
+
+```sh
+python -I script/operation_safe.py autotest                       # vecteurs de Sepolia
+python -I script/operation_safe.py preparer programmer-mise-a-jour <implémentation> --sortie op.json
+python -I script/operation_safe.py verifier op.json               # décodage, condensats, état de la chaîne
+python -I script/operation_safe.py signer op.json -- --ledger     # ou --trezor ; --account <keystore> sur le testnet
+python -I script/operation_safe.py executer op.json -- --account <relais>
+python -I script/operation_safe.py examiner <id de l'opération>   # par n'importe qui, pendant le délai
+python -I script/operation_safe.py executer-timelock <id> -- --account <relais>
+```
+
+Types d'opérations préparées :
+- `autoriser-revendeur` et `revoquer-revendeur` ;
+- `programmer-mise-a-jour` et `annuler` ;
+- `retirer-fonds` ;
+- `remplacer-signataire`.
 
 Les scripts de la phase 1 qui autorisent un revendeur (`Scenario`, `ScenarioCompte`,
 `PreuvePossession`, `JeuConsultation`) passent désormais par la Safe quand l'adresse qui

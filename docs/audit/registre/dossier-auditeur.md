@@ -299,6 +299,12 @@ Ils sont utilisés **tels quels**. Leur code n'est pas dans le périmètre ; leu
   `DeployerPaymaster`, `Scenario`, `ScenarioCompte`, `PreuvePossession`,
   `JeuConsultation` et `test/utils/`. Aussi `TransfererGouvernance`, qui ne sert qu'au
   déploiement existant d'Arbitrum Sepolia.
+- Outils d'exploitation de la Safe (décision 0020) : `script/operation_safe.py`, pour
+  préparer, vérifier, signer avec un portefeuille matériel et relayer une transaction Safe,
+  et `script/publier_sourcify.py`. En production, les signatures de la Safe passent par
+  eux ou par Safe{Wallet}, car `vm.sign` de `ScriptEditeur` ne fonctionne pas avec un
+  portefeuille matériel. La logique des transactions reste celle de `Gouvernance.sol`, que
+  l'outil reproduit (`autotest`). Leur lecture est bienvenue, mais facultative.
 - Services hors chaîne : consultation et HMAC, sponsoring, IPFS, indexeur.
 - Bibliothèques d'attestation (décisions 0006 et 0017) : audit distinct, décidé avec 0017.
 - Applications.

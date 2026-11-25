@@ -39,6 +39,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0017](0017-chiffrement-post-quantique.md) | Chiffrement post-quantique des attestations : KEM hybride MLKEM768-X25519, enveloppe JOSE HPKE-9-KE, sauvegarde des gardiens comprise | Proposé — acceptation subordonnée à l'audit de la bibliothèque ML-KEM ou au WebCrypto natif |
 | [0018](0018-licence-du-code.md) | Licence : tout le code sous Apache-2.0, documentation sous CC BY 4.0 | Accepté |
 | [0019](0019-preparation-audit-registre.md) | Préparation de l'audit externe du registre : version candidate `registre-audit-rc1`, Slither et Wake avec tri de chaque résultat, audit après l'avis du juriste sans attendre l'ARTCI | Accepté |
+| [0020](0020-signature-safe-editeur.md) | Signature de la Safe de l'éditeur : S1 et S2 internes sur deux sites, S3 extérieur, sans noms dans le dépôt ; portefeuilles Ledger et Trezor ; Safe{Wallet} au quotidien, outil autonome (`cast`) pour le contrôle indépendant et en secours ; annonce sous 24 h ; urgence en 24 h | Accepté |
 
 ## Questions ouvertes
 
@@ -51,7 +52,7 @@ Elles n'ont pas encore de dossier. Chacune en recevra un quand elle sera instrui
 - **Modèle économique** après la phase gratuite : abonnement revendeur ou prix par émission ?
 - **Rotation du pepper** compatible avec les HMAC inscrits sur la chaîne.
 
-## État du jalon 1 → 2 (au 2026-11-24)
+## État du jalon 1 → 2 (au 2026-11-25)
 
 Conditions de la [roadmap](../../constitutions/roadmap.md) :
 
@@ -70,6 +71,15 @@ Le passage du pilote du testnet à Arbitrum One se fait ensuite, pendant la phas
 conditions de [0005](0005-contrat-du-registre.md#conditions-du-premier-déploiement-sur-arbitrum-one) :
 audit externe du registre, du paymaster et de la gouvernance ; signataires et procédure de
 signature ; clé de sponsoring en coffre. La licence est choisie ([0018](0018-licence-du-code.md)).
+
+| Condition (0005) | État au 2026-11-25 |
+|---|---|
+| 1. Formalités légales | **En cours** : 0016 chez le juriste, puis ARTCI |
+| 2. Audit externe | **Prêt** ([0019](0019-preparation-audit-registre.md)) : consultation sur accord de l'utilisateur, après l'avis du juriste |
+| 3. Signataires et procédure de signature | **Procédure écrite et répétée** ([0020](0020-signature-safe-editeur.md), [procédure](../exploitation/procedure-signature-safe.md)). Restent, sur accord de l'utilisateur : désignation de S1, S2, S3 et registre hors dépôt ; achat des portefeuilles ; première cérémonie sur Arbitrum Sepolia |
+| 4. Clé de sponsoring en coffre | **À faire** |
+| 5. Licence | **Remplie** ([0018](0018-licence-du-code.md)) |
+
 L'audit est préparé ([0019](0019-preparation-audit-registre.md), [docs/audit/](../audit/README.md)) :
 consultation des cabinets sur accord de l'utilisateur, démarrage après l'avis du juriste sur
 [0016](0016-donnees-personnelles-du-pilote.md).
