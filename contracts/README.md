@@ -299,6 +299,7 @@ python -I script/operation_safe.py verifier op.json               # décodage, c
 python -I script/operation_safe.py signer op.json -- --ledger     # ou --trezor ; --account <keystore> sur le testnet
 python -I script/operation_safe.py executer op.json -- --account <relais>
 python -I script/operation_safe.py examiner <id de l'opération>   # par n'importe qui, pendant le délai
+python -I script/operation_safe.py preparer alimenter-paymaster complement   # réapprovisionner le dépôt (0022)
 python -I script/operation_safe.py executer-timelock <id> -- --account <relais>
 ```
 

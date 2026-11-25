@@ -1,0 +1,45 @@
+# Phase 1 : testnet uniquement. Voir README.md.
+# Essai avec un serveur de courriel local (Mailpit, interface sur http://127.0.0.1:8025) :
+#   docker compose --env-file essai.env --profile essai up -d
+services:
+  veilleur:
+    build: .
+    image: phonetok-veilleur:phase1
+    environment:
+      URL_NOEUD: "https://sepolia-rollup.arbitrum.io/rpc"
+      ANNONCES_DEPUIS: "2026-11-25T00:00:00Z"
+      # Service de sponsoring (autre projet Compose) : sa page /sante.
+      URL_SPONSORING: "${URL_SPONSORING:-http://host.docker.internal:8090}"
+      INTERVALLE: "${INTERVALLE:-300}"
+      DELAI_ANNONCE: "${DELAI_ANNONCE:-86400}"
+      CONFIRMATIONS: "${CONFIRMATIONS:-20}"
+      SURVEILLANCE_DEPUIS: "${SURVEILLANCE_DEPUIS:-}"
+      SMTP_HOTE: "${SMTP_HOTE:?serveur SMTP attendu}"
+      SMTP_PORT: "${SMTP_PORT:-465}"
+      SMTP_SECURITE: "${SMTP_SECURITE:-tls}"
+      SMTP_UTILISATEUR: "${SMTP_UTILISATEUR:-}"
+      SMTP_EXPEDITEUR: "${SMTP_EXPEDITEUR:?expéditeur attendu}"
+      DESTINATAIRES_SIGNATAIRES: "${DESTINATAIRES_SIGNATAIRES:?adresses de S1, S2, S3}"
+      DESTINATAIRES_EXPLOITATION: "${DESTINATAIRES_EXPLOITATION:?adresses de l'exploitation}"
+      HEURE_BILAN: "6"
+    volumes:
+      # Référence et avis : lecture seule. En production, une copie du dépôt public tenue à jour.
+      - ../../contracts/deployments:/reference:ro
+      - ../../docs/annonces:/annonces:ro
+      # Journal du service de sponsoring : lecture seule.
+      - sponsoring_journal:/journal:ro
+      - etat:/var/lib/veilleur
+      - alertes:/var/log/veilleur
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    profiles: ["essai"]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  sponsoring_journal:
+    external: true
+  etat:
+  alertes:

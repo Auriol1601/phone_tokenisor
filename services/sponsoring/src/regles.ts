@@ -16,12 +16,14 @@ import {
   type Address,
   decodeAbiParameters,
   decodeFunctionData,
+  encodeAbiParameters,
   getAddress,
   hashTypedData,
   type Hex,
   hexToBigInt,
   isAddressEqual,
   isHex,
+  keccak256,
   parseAbi,
   parseAbiParameters,
   size,
@@ -252,4 +254,30 @@ export function condensat(
       validUntil,
     },
   });
+}
+
+/** Point d'entrée ERC-4337 v0.7, même adresse sur toutes les chaînes. */
+export const POINT_ENTREE_V07: Address = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+
+/**
+ * `userOpHash` de l'opération, identique à `EntryPoint.getUserOpHash` v0.7 : il couvre
+ * `paymasterAndData` complet (signature du service comprise) mais pas la signature du
+ * compte. Il est donc connu dès la signature du service, et c'est lui que le point d'entrée
+ * publie dans `UserOperationEvent`. Le veilleur rapproche ainsi chaque dépense du
+ * paymaster d'une ligne « signee » du journal.
+ */
+export function hashOperation(op: OperationPackee, paymasterAndData: Hex, pointEntree: Address, chainId: number): Hex {
+  const interne = keccak256(
+    encodeAbiParameters(parseAbiParameters("address, uint256, bytes32, bytes32, bytes32, uint256, bytes32, bytes32"), [
+      op.sender,
+      op.nonce,
+      keccak256(op.initCode),
+      keccak256(op.callData),
+      op.accountGasLimits,
+      op.preVerificationGas,
+      op.gasFees,
+      keccak256(paymasterAndData),
+    ]),
+  );
+  return keccak256(encodeAbiParameters(parseAbiParameters("bytes32, address, uint256"), [interne, pointEntree, BigInt(chainId)]));
 }

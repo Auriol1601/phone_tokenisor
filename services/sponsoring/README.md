@@ -41,8 +41,11 @@ l'opération, sauf la signature du compte : modifier quoi que ce soit l'invalide
 | [docker/initialiser-jeton.sh](docker/initialiser-jeton.sh) | Jeton SoftHSM2 `phonetok-sponsoring` (distinct du pepper) et ses PIN |
 
 **Données fictives uniquement** (art. 7 règle 7). Le journal ne contient que des données
-publiques sur la chaîne : compte, fonction, jeton, coût maximal, décision et motif. Il ne
-contient ni adresse IP ni IMEI.
+publiques sur la chaîne : compte, fonction, jeton, coût maximal, décision et motif, et,
+pour une opération signée, son **`userOpHash`** (ERC-4337 v0.7). Il ne contient ni adresse
+IP ni IMEI. Le [veilleur](../veilleur/README.md) rapproche chaque dépense du paymaster
+d'une ligne « signee » par ce `userOpHash` (décision
+[0022](../../docs/decisions/0022-veilleur-et-alertes.md)).
 
 ## Lancer (phase 1, Arbitrum Sepolia)
 
@@ -96,7 +99,7 @@ dépôt de l'ancien par la Safe (`operation_safe.py preparer retirer-fonds <vers
 
 ```sh
 docker compose run --rm --no-deps sponsoring npm test   # tous, dont le vrai SoftHSM2
-npm ci --ignore-scripts && npm test                     # hors conteneur : tests du coffre ignorés
+npm ci --ignore-scripts && npm test                     # hors conteneur : tests du coffre ignorés (35 dans le conteneur)
 npm run verifier-types
 ```
 

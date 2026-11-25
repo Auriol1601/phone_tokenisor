@@ -3,6 +3,7 @@
 - **Statut** : **Accepté** le 2026-11-25
 - **Date** : 2026-11-25
 - **Constitution** : art. 4 (mission 6), art. 7 règles 3 et 4 ; aucun amendement
+- **Surveillance** : mise en œuvre par le veilleur de [0022](0022-veilleur-et-alertes.md)
 
 ## Contexte
 

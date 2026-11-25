@@ -1,0 +1,44 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "retirer-fonds",
+  "description": "Retirer 0.0023 ETH de le paymaster (0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2) vers 0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "parametres": [
+    "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+    "2300000000000000"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2",
+  "valeur": "0",
+  "donnees": "0x3ecf08cc0000000000000000000000009c562dfd8da2d5a10cbf454c2ebc4ad2f9dfb00a00000000000000000000000000000000000000000000000000082bd67afbc000",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 16,
+  "preparee": "2026-11-25T13:47:15+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0xe04d645689ec9e08bf0bc5e95f31a9e6612317d176db8d9708a62f1383840251",
+    "safeTx": "0x12b65c410b96f47802e1e897428aba971e5ae76690a79e9a9c8c8c44b4b96300"
+  },
+  "signatures": [
+    {
+      "signataire": "0x561Eb65e80C5A0B30A66e08db0a3fC0ea0FAACEb",
+      "mode": "eip712",
+      "signature": "0x8412146b9b8a2bc5c5c298c1e2ec646c81cb8caf75bc8fb9fda1c1a7e1c3b9f616082fab4833fa3772b3a1c4d4f26cf625f0c0f26d53d7c848e580e4d88c6c161b"
+    },
+    {
+      "signataire": "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+      "mode": "eip712",
+      "signature": "0x3506ca0185e9cf2cd4e81f4ff417f745086f230582831ed58b9ed820b1969b814441947f1af660794ba78e7d5825ad602406cdb1896d464b077e24138d5a07391b"
+    }
+  ],
+  "execution": {
+    "transaction": "0x1c6d38dc316dfb0be4223404984f9653cf114c04fe8234f85492b28814e22776",
+    "bloc": 332612502,
+    "succes": true
+  }
+}

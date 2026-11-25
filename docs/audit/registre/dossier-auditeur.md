@@ -306,7 +306,8 @@ Ils sont utilisés **tels quels**. Leur code n'est pas dans le périmètre ; leu
   portefeuille matériel. La logique des transactions reste celle de `Gouvernance.sol`, que
   l'outil reproduit (`autotest`). Leur lecture est bienvenue, mais facultative.
 - Services hors chaîne : consultation et HMAC, sponsoring (`services/sponsoring`,
-  décision 0021), IPFS, indexeur. Le service de sponsoring signe le condensat de
+  décision 0021), veilleur (`services/veilleur`, décision 0022, lecture seule et sans
+  clé), IPFS, indexeur. Le service de sponsoring signe le condensat de
   `condensatASigner` avec une clé secp256k1 de coffre. `test/SponsoringCoffre.t.sol`
   vérifie qu'une signature de ce coffre est acceptée par `PaymasterRegistre`, et que sa
   forme à `s` haut est refusée. Ce test s'ajoute après `rc1` : il ne change pas le code

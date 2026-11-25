@@ -16,13 +16,17 @@ Règles :
 - les revendeurs pilotes sont prévenus directement.
 
 Une mise à jour programmée sans avis dans les 24 h est réputée suspecte : les signataires
-l'annulent.
+l'annulent. Le [veilleur](../../services/veilleur/README.md) de l'éditeur cherche
+l'**identifiant de l'opération** dans ces avis (décision
+[0022](../decisions/0022-veilleur-et-alertes.md)) : chaque avis cite donc l'identifiant
+complet.
 
 ## Avis
 
 | Date | Réseau | Objet | Avis |
 |---|---|---|---|
 | 2026-11-25 | Arbitrum Sepolia (testnet) | Répétition : mise à jour du registre vers `0x49FD…15a9`, et annulation d'une mise à jour suspecte | [2026-11-25-sepolia-mise-a-jour-registre.md](2026-11-25-sepolia-mise-a-jour-registre.md) |
+| 2026-11-25 | Arbitrum Sepolia (testnet) | Exercice du veilleur : annulation d'une mise à jour non annoncée (`0x7f0c…a88c`) | [2026-11-25-sepolia-annulation-exercice-veilleur.md](2026-11-25-sepolia-annulation-exercice-veilleur.md) |
 
 ## Modèle : mise à jour programmée
 

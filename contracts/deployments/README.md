@@ -20,6 +20,15 @@ Sourcify (`exact_match`) et Arbiscan.
 - Propriétaire : la Safe de l'éditeur, dès le déploiement.
 - Clés du fichier JSON : `paymaster`, `paymasterSignataire`, `proprietairePaymaster` et
   `entryPoint`.
+- **Dépôt cible** : `depotCiblePaymaster`, en wei (0,003 ETH sur Sepolia, décision
+  [0021](../../docs/decisions/0021-cle-de-sponsoring-en-coffre.md) § 4). Il sert à
+  `operation_safe.py preparer alimenter-paymaster complement` et aux seuils du
+  [veilleur](../../services/veilleur/README.md) (50 % et 25 %).
+
+Ce fichier est aussi la **référence du veilleur** (décision
+[0022](../../docs/decisions/0022-veilleur-et-alertes.md)) : un écart entre la chaîne et ce
+fichier (signataires, seuil, délai, implémentation, paymaster) reste en alerte jusqu'au
+commit qui le met à jour.
 
 **Paymaster précédent** : [`0xFFE024B2823915B163f141e2EE8114E61C426085`](https://sepolia.arbiscan.io/address/0xFFE024B2823915B163f141e2EE8114E61C426085)
 (2026-11-18 au 2026-11-25). Sa clé était le keystore de l'adresse de testnet ; il appartient

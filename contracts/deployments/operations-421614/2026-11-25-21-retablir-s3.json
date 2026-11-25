@@ -1,0 +1,44 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "remplacer-signataire",
+  "description": "Remplacer le signataire 0x555A9866492B1A41859eE88A89d9449d43fb9d88 par 0xc6b64e79fC462a5530e10e0C3e6c7F04352ac5a9",
+  "parametres": [
+    "0x555A9866492B1A41859eE88A89d9449d43fb9d88",
+    "0xc6b64e79fC462a5530e10e0C3e6c7F04352ac5a9"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "valeur": "0",
+  "donnees": "0xe318b52b00000000000000000000000053cad0371987cdc87f90a9219b8e4188a3149337000000000000000000000000555a9866492b1a41859ee88a89d9449d43fb9d88000000000000000000000000c6b64e79fc462a5530e10e0c3e6c7f04352ac5a9",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 21,
+  "preparee": "2026-11-25T13:56:06+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0x84786a7afbc8e02c285a5c57e0c1ec82431e16f2ade5e928a14f681ca24c5237",
+    "safeTx": "0xed78ed08f8c318364bd08511cbc80497f43c09c4b531f121b7a327f785b2f525"
+  },
+  "signatures": [
+    {
+      "signataire": "0x555A9866492B1A41859eE88A89d9449d43fb9d88",
+      "mode": "eip712",
+      "signature": "0x40a46e18313600f3bf1a4b41fe445fd9d13b79895556d4dd66e0b2be1887680d45685af15ffac041456f62f0a4bc10902136da048e8ae6b249c0b51b8f1ce9551c"
+    },
+    {
+      "signataire": "0x561Eb65e80C5A0B30A66e08db0a3fC0ea0FAACEb",
+      "mode": "message",
+      "signature": "0x7abc3ebb97f5efed1d403b265b6a0a114aa9137b2c9441c228ab6d2ef11dc39c6c6f224170af1b62f8dcf7380a31de6a4bde97a5cd77a39f068a588e0959b3551c"
+    }
+  ],
+  "execution": {
+    "transaction": "0x41e1ac5768471a8739905992c00ba36bee8835a37e7346912b01dab20ea1bbcc",
+    "bloc": 332614349,
+    "succes": true
+  }
+}

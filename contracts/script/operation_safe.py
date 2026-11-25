@@ -18,6 +18,7 @@ d'aucun périmètre audité ; il ne modifie aucun contrat et ne détient aucune 
 
 Exemples (depuis contracts/) :
   python -I script/operation_safe.py preparer revoquer-revendeur 0xAbc… --sortie op.json
+  python -I script/operation_safe.py preparer alimenter-paymaster complement
   python -I script/operation_safe.py verifier op.json
   python -I script/operation_safe.py signer op.json -- --ledger
   python -I script/operation_safe.py executer op.json -- --account relais
@@ -63,6 +64,8 @@ APPELS_SAFE = {
     "cancel(bytes32)": ("timelock", "Annuler une opération programmée"),
     # Paymaster en service, ou le précédent après une rotation de la clé de sponsoring (0021).
     "retirer(address,uint256)": (("paymaster", "paymasterPrecedent"), "Retirer des fonds du paymaster"),
+    # Seul appel qui envoie de l'ETH depuis la Safe, et seulement au paymaster en service (0022).
+    "deposer()": ("paymaster", "Alimenter le dépôt du paymaster"),
     "swapOwner(address,address,address)": ("multisig", "Remplacer un signataire de la Safe"),
     "addOwnerWithThreshold(address,uint256)": ("multisig", "Ajouter un signataire"),
     "removeOwner(address,address,uint256)": ("multisig", "Retirer un signataire"),
@@ -220,6 +223,8 @@ def id_operation(cible, valeur, donnees, predecesseur, sel):
 def decoder(donnees, connus):
     for sig in connus:
         if donnees[:10].lower() == selecteur(sig):
+            if sig.endswith("()"):  # sans paramètre : rien à décoder, et rien d'autre admis
+                return (sig, []) if len(donnees) == 10 else (None, None)
             return sig, json.loads(cast("decode-calldata", sig, donnees, "--json"))
     return None, None
 
@@ -400,8 +405,8 @@ def verifier_operation(ctx, op):
     print("Transaction Safe")
     if int(op["operation"]) != 0:
         rap.refuse("opération DELEGATECALL : jamais signée (scénario Bybit)")
-    if int(op["valeur"]) != 0:
-        rap.refuse("la transaction envoie de l'ETH depuis la Safe")
+    if int(op["valeur"]) != 0 and decoder(op["donnees"], APPELS_SAFE)[0] != "deposer()":
+        rap.refuse("la transaction envoie de l'ETH depuis la Safe (seul deposer() du paymaster le peut)")
     for champ in ("safeTxGas", "baseGas", "gasPrice"):
         if int(op[champ]) != 0:
             rap.refuse(f"{champ} non nul : remboursement de gaz non prévu")
@@ -425,14 +430,14 @@ def verifier_operation(ctx, op):
             rap.refuse(f"cible {op['cible']} : attendu « {' ou '.join(attendus)} », trouvé « {nom} »")
         else:
             rap.ok(f"cible : {nom} ({op['cible']})")
-        controler_appel(ctx, rap, sig, val, signataires, op["cible"])
+        controler_appel(ctx, rap, sig, val, signataires, op["cible"], int(op["valeur"]))
 
     if op.get("condensats") and op["condensats"] != condensats:
         rap.refuse("les condensats inscrits dans le fichier ne correspondent pas à son contenu")
     return rap, condensats, signataires, seuil
 
 
-def controler_appel(ctx, rap, sig, val, signataires, cible=None):
+def controler_appel(ctx, rap, sig, val, signataires, cible=None, valeur=0):
     registre = ctx.contrat("registre")
     if sig.startswith("autoriserRevendeur"):
         revendeur, cle = val
@@ -491,6 +496,8 @@ def controler_appel(ctx, rap, sig, val, signataires, cible=None):
             rap.info("ancien paymaster (rotation de la clé de sponsoring, 0021) : son dépôt est rendu")
         elif int(montant) == solde and solde > 0:
             rap.alerte("vide le paymaster en service : le sponsoring s'arrête (mode de repli)")
+    elif sig == "deposer()":
+        controler_alimentation(ctx, rap, cible or ctx.contrat("paymaster"), valeur)
     elif sig.startswith("swapOwner"):
         precedent, ancien, nouveau = val
         rap.info(f"sortant : {ancien}")
@@ -510,6 +517,29 @@ def controler_appel(ctx, rap, sig, val, signataires, cible=None):
             rap.refuse(f"prédécesseur incorrect dans la liste des signataires : attendu {attendu}")
     elif sig.startswith(("addOwner", "removeOwner", "changeThreshold")):
         rap.alerte("modification de la composition de la Safe : procédure du dossier 0020")
+
+
+def controler_alimentation(ctx, rap, pm, valeur):
+    """Réapprovisionnement du paymaster en service par la Safe (0021 § 4, 0022)."""
+    solde = int(ctx.appel(pm, "solde()(uint256)").split()[0])
+    safe = int(cast("balance", ctx.contrat("multisig"), "--rpc-url", ctx.rpc))
+    cible = int(ctx.dep.get("depotCiblePaymaster", 0))
+    rap.info(f"montant : {valeur / 1e18:.6f} ETH envoyés par la Safe à deposer() du paymaster {pm}")
+    rap.info(f"dépôt : {solde / 1e18:.6f} ETH → {(solde + valeur) / 1e18:.6f} ETH"
+             + (f" (dépôt cible : {cible / 1e18:.6f} ETH)" if cible else ""))
+    if valeur <= 0:
+        rap.refuse("aucun montant envoyé : l'opération ne ferait rien")
+    if valeur > safe:
+        rap.refuse(f"solde de la Safe insuffisant : {safe / 1e18:.6f} ETH")
+    else:
+        rap.ok(f"solde de la Safe : {safe / 1e18:.6f} ETH")
+    if not cible:
+        rap.alerte("dépôt cible absent du fichier de déploiement (depotCiblePaymaster) : montant non contrôlé")
+    elif solde + valeur > cible:
+        rap.alerte(f"le dépôt dépasserait le dépôt cible de {(solde + valeur - cible) / 1e18:.6f} ETH "
+                   "(perte maximale en cas de compromission de la clé : le dépôt, 0021 § 4)")
+    else:
+        rap.ok("le dépôt reste au plus égal au dépôt cible")
 
 
 def trouver_programmation(ctx, ident, depuis=None):
@@ -547,6 +577,7 @@ def preparer(args):
     safe = ctx.contrat("multisig")
     p = args.parametres
     t = args.type
+    valeur = 0
     if t == "autoriser-revendeur":
         cible, donnees = ctx.contrat("registre"), cast(
             "calldata", "autoriserRevendeur(address,bytes)", p[0], p[1])
@@ -574,6 +605,21 @@ def preparer(args):
         donnees = cast("calldata", "retirer(address,uint256)", p[0], montant)
         quel = "l'ancien paymaster" if ctx.nom_de(cible) == "paymasterPrecedent" else "le paymaster"
         desc = f"Retirer {int(montant) / 1e18:g} ETH de {quel} ({cible}) vers {p[0]}"
+    elif t == "alimenter-paymaster":
+        # alimenter-paymaster <montant en wei | complement> : vers le paymaster en service seulement.
+        cible = ctx.contrat("paymaster")
+        if p[0] == "complement":
+            objectif = int(ctx.dep.get("depotCiblePaymaster", 0))
+            if not objectif:
+                raise Refus("dépôt cible absent du fichier de déploiement (depotCiblePaymaster)")
+            solde = int(ctx.appel(cible, "solde()(uint256)").split()[0])
+            if solde >= objectif:
+                raise Refus(f"dépôt déjà au dépôt cible ({solde / 1e18:g} ETH) : rien à compléter")
+            valeur = objectif - solde
+        else:
+            valeur = int(p[0])
+        donnees = cast("calldata", "deposer()")
+        desc = f"Alimenter le dépôt du paymaster ({cible}) de {valeur / 1e18:g} ETH"
     elif t == "remplacer-signataire":
         noms = json.loads(cast("call", safe, "getOwners()(address[])", "--rpc-url", ctx.rpc,
                                "--json"))[0]
@@ -590,7 +636,7 @@ def preparer(args):
     nonce = args.nonce if args.nonce is not None else int(ctx.appel(safe, "nonce()(uint256)"))
     op = {
         "format": FORMAT, "type": t, "description": desc, "parametres": p,
-        "chainId": ctx.chaine, "safe": safe, "cible": cible, "valeur": "0", "donnees": donnees,
+        "chainId": ctx.chaine, "safe": safe, "cible": cible, "valeur": str(valeur), "donnees": donnees,
         "operation": 0, "safeTxGas": "0", "baseGas": "0", "gasPrice": "0", "gasToken": ZERO,
         "refundReceiver": ZERO, "nonce": nonce,
         "preparee": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
@@ -600,7 +646,7 @@ def preparer(args):
     sortie = args.sortie or f"operation-{ctx.chaine}-{nonce}-{t}.json"
     ecrire_json(sortie, op)
     print(f"Opération écrite dans {sortie}")
-    print(f"  Safe{{Wallet}} : cible {cible}, valeur 0, données {donnees}")
+    print(f"  Safe{{Wallet}} : cible {cible}, valeur {valeur} wei, données {donnees}")
     print(f"  safeTxHash    : {op['condensats']['safeTx']}")
     return 0
 
@@ -866,7 +912,7 @@ def principal():
     p = sous("preparer", help="construire une opération")
     p.add_argument("type", choices=["autoriser-revendeur", "revoquer-revendeur",
                                     "programmer-mise-a-jour", "annuler", "retirer-fonds",
-                                    "remplacer-signataire"])
+                                    "alimenter-paymaster", "remplacer-signataire"])
     p.add_argument("parametres", nargs="*")
     p.add_argument("--nonce", type=int, help="nonce Safe (défaut : nonce courant)")
     p.add_argument("--sortie")

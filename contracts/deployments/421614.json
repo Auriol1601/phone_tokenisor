@@ -3,6 +3,7 @@
   "chainId": 421614,
   "delaiTimelock": 300,
   "deployeur": "0x267341DB1EE209465dC285e894a13BF847274391",
+  "depotCiblePaymaster": "3000000000000000",
   "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
   "gestionnaireRevendeurs": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
   "horodatage": 1795018366,

@@ -1,0 +1,43 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "alimenter-paymaster",
+  "description": "Alimenter le dépôt du paymaster (0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2) de 0.00231931 ETH",
+  "parametres": [
+    "complement"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0x2de295354D80E7045b5BCbbc96D4622Aff8DDcC2",
+  "valeur": "2319310863296000",
+  "donnees": "0x42dc400f",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 17,
+  "preparee": "2026-11-25T13:48:38+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0x717b48983a6a7f1d5b334562905a6678c8fb2447ee95e492217965119f39a0f7",
+    "safeTx": "0x276a4716b5e420f6dd90fadb82867cd1d9ee0c5f061a4956cbd8805f77b3b609"
+  },
+  "signatures": [
+    {
+      "signataire": "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+      "mode": "message",
+      "signature": "0x81dffb765b39acd85b3d10a7aad58cac2b291b1f0d1c082cd559cb1ef151b64d79b40428902955407b2ae751023ea27daf574e04baf1ff72f671eef030d726651c"
+    },
+    {
+      "signataire": "0xc6b64e79fC462a5530e10e0C3e6c7F04352ac5a9",
+      "mode": "eip712",
+      "signature": "0x4ce8a6540214a63a55fa1738e4603715645360e66195e502a4c8718ad9465f685d5864e8b4997cbfaadfafa413ac12933b1e879de6e2ecece82254a430477c831b"
+    }
+  ],
+  "execution": {
+    "transaction": "0x246a2c57725881c26cb9276bebefd36640526f6d6f702a5c8802b31d72e85cf5",
+    "bloc": 332612935,
+    "succes": true
+  }
+}

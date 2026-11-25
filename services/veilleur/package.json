@@ -1,0 +1,23 @@
+{
+  "name": "phonetok-veilleur",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Veilleur de l'éditeur : lit la chaîne et le journal du sponsoring, alerte par courriel (décision 0022), phase 1",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "veiller": "node src/veilleur.ts",
+    "test": "node --test test/*.test.ts",
+    "verifier-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "viem": "2.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

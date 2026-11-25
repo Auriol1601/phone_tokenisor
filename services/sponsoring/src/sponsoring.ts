@@ -15,7 +15,7 @@
  */
 import { type Address, concat, type Hex, toHex } from "viem";
 import { Quotas } from "./quotas.ts";
-import { analyser, condensat, lireOperation, type Plafonds } from "./regles.ts";
+import { analyser, condensat, hashOperation, lireOperation, type Plafonds, POINT_ENTREE_V07 } from "./regles.ts";
 import type { Signataire } from "./signature.ts";
 
 /** Lecture de la chaîne, isolée pour les tests. */
@@ -34,6 +34,8 @@ export interface Contexte {
   signataire: Signataire;
   quotas: Quotas;
   plafonds: Plafonds;
+  /** Point d'entrée du paymaster (défaut : v0.7), pour le `userOpHash` du journal. */
+  pointEntree?: Address;
   /** Durée de validité d'une signature, en secondes. */
   validite: number;
   maintenant?: () => number;
@@ -50,6 +52,8 @@ export interface EntreeJournal {
   jeton?: string;
   coutMaxWei?: string;
   validUntil?: number;
+  /** `userOpHash` de l'opération signée : clé du rapprochement par le veilleur (décision 0022). */
+  userOpHash?: Hex;
   signataire: Address;
 }
 
@@ -108,9 +112,10 @@ export async function sponsoriser(corps: unknown, ctx: Contexte): Promise<Result
 
   // 6. Quota et journal.
   ctx.quotas.enregistrer(demande, verdict.exempte, maintenant);
+  const userOpHash = hashOperation(op, paymasterAndData, ctx.pointEntree ?? POINT_ENTREE_V07, ctx.chaine.chainId);
   return {
     ok: true,
     reponse: { paymasterAndData, validAfter, validUntil, signataire: ctx.signataire.adresse },
-    journal: { ...base, decision: "signee", code: 200, ...detail, validUntil },
+    journal: { ...base, decision: "signee", code: 200, ...detail, validUntil, userOpHash },
   };
 }

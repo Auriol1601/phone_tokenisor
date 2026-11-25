@@ -41,6 +41,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0019](0019-preparation-audit-registre.md) | Préparation de l'audit externe du registre : version candidate `registre-audit-rc1`, Slither et Wake avec tri de chaque résultat, audit après l'avis du juriste sans attendre l'ARTCI | Accepté |
 | [0020](0020-signature-safe-editeur.md) | Signature de la Safe de l'éditeur : S1 et S2 internes sur deux sites, S3 extérieur, sans noms dans le dépôt ; portefeuilles Ledger et Trezor ; Safe{Wallet} au quotidien, outil autonome (`cast`) pour le contrôle indépendant et en secours ; annonce sous 24 h ; urgence en 24 h | Accepté |
 | [0021](0021-cle-de-sponsoring-en-coffre.md) | Clé de sponsoring du paymaster en coffre : AWS KMS (`ECC_SECG_P256K1`) en production, SoftHSM2 (PKCS#11) en phase 1 ; service de sponsoring avec plafonds et quotas gradués ; dépôt de quatre semaines ; rotation par un nouveau paymaster, répétée sur Arbitrum Sepolia | Accepté |
+| [0022](0022-veilleur-et-alertes.md) | Surveillance et alertes de l'éditeur : veilleur minimal sans base ni clé (timelock et annonces, signataires, dépense du paymaster rapprochée du journal, dépôt), courriel et bilan quotidien, annonce contrôlée ; réapprovisionnement `alimenter-paymaster` | Accepté |
 
 ## Questions ouvertes
 
@@ -59,7 +60,7 @@ Conditions de la [roadmap](../../constitutions/roadmap.md) :
 
 | Condition | État |
 |---|---|
-| Scénario de bout en bout sur le testnet | **Rempli** : 86 contrôles, dernier passage le 2026-11-25 (jeton n° 14), sponsoring par le coffre ([0021](0021-cle-de-sponsoring-en-coffre.md)) |
+| Scénario de bout en bout sur le testnet | **Rempli** : 86 contrôles, dernier passage le 2026-11-25 (jeton n° 15), sponsoring par le coffre ([0021](0021-cle-de-sponsoring-en-coffre.md)), dépenses rapprochées du journal par le veilleur ([0022](0022-veilleur-et-alertes.md)) |
 | Coût réel mesuré | **Rempli** : [0005](0005-contrat-du-registre.md), [0007](0007-portefeuille-safe-pimlico.md) |
 | 0005 accepté avant tout déploiement sur Arbitrum One | **Rempli** le 2026-11-24 |
 | Formalités légales (art. 7 règle 7) | **En cours** : [0016](0016-donnees-personnelles-du-pilote.md) à valider par le juriste, puis dépôt et autorisation de l'ARTCI ([dossier-artci.md](../recherche/dossier-artci.md)) |
@@ -78,8 +79,8 @@ licence est choisie ([0018](0018-licence-du-code.md)).
 |---|---|
 | 1. Formalités légales | **En cours** : 0016 chez le juriste, puis ARTCI |
 | 2. Audit externe | **Prêt** ([0019](0019-preparation-audit-registre.md)) : consultation sur accord de l'utilisateur, après l'avis du juriste |
-| 3. Signataires et procédure de signature | **Procédure écrite et répétée** ([0020](0020-signature-safe-editeur.md), [procédure](../exploitation/procedure-signature-safe.md)). Restent, sur accord de l'utilisateur : désignation de S1, S2, S3 et registre hors dépôt ; achat des portefeuilles ; première cérémonie sur Arbitrum Sepolia |
-| 4. Clé de sponsoring en coffre | **Choix fait, démontré et répété** ([0021](0021-cle-de-sponsoring-en-coffre.md)) : service de sponsoring, clé générée dans SoftHSM2, rotation vers un nouveau paymaster sur Arbitrum Sepolia. Reste, sur accord de l'utilisateur : création de la clé dans AWS KMS (compte cloud de 0016) et vérification de la signature `DIGEST` sur le vrai KMS |
+| 3. Signataires et procédure de signature | **Procédure écrite et répétée** ([0020](0020-signature-safe-editeur.md), [procédure](../exploitation/procedure-signature-safe.md)) ; alertes du veilleur ([0022](0022-veilleur-et-alertes.md)) : opération non annoncée, changement de signataire. Restent, sur accord de l'utilisateur : désignation de S1, S2, S3 et registre hors dépôt ; achat des portefeuilles ; première cérémonie sur Arbitrum Sepolia |
+| 4. Clé de sponsoring en coffre | **Choix fait, démontré et répété** ([0021](0021-cle-de-sponsoring-en-coffre.md)) : service de sponsoring, clé générée dans SoftHSM2, rotation vers un nouveau paymaster sur Arbitrum Sepolia ; surveillance du dépôt et de la dépense, et réapprovisionnement par la Safe, démontrés ([0022](0022-veilleur-et-alertes.md)). Reste, sur accord de l'utilisateur : création de la clé dans AWS KMS (compte cloud de 0016) et vérification de la signature `DIGEST` sur le vrai KMS |
 | 5. Licence | **Remplie** ([0018](0018-licence-du-code.md)) |
 
 L'audit est préparé ([0019](0019-preparation-audit-registre.md), [docs/audit/](../audit/README.md)) :

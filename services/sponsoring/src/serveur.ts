@@ -61,6 +61,7 @@ const quotas = new Quotas(
 const ctx: Contexte = {
   paymaster,
   registre: lu.registre,
+  pointEntree: lu.entryPoint,
   chaine,
   signataire: coffre.signataire,
   quotas,

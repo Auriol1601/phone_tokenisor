@@ -1,0 +1,43 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "annuler",
+  "description": "Annuler l'opération 0x7f0cd638c4c19ccac9ca8d68b33fd26f3941ff305795282a2abcedc11cb0a88c du timelock",
+  "parametres": [
+    "0x7f0cd638c4c19ccac9ca8d68b33fd26f3941ff305795282a2abcedc11cb0a88c"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0xedA9C667028f2eCda763e4e6CcFb7D5b49390465",
+  "valeur": "0",
+  "donnees": "0xc4d252f57f0cd638c4c19ccac9ca8d68b33fd26f3941ff305795282a2abcedc11cb0a88c",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 19,
+  "preparee": "2026-11-25T13:52:52+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0x7a84ae5a2289d082b53e7f5bba49fbae6e44c8b0d4230ec54c5ac041f6b2a270",
+    "safeTx": "0xd154fea8a9f43d6f91bcd2369ae09efb47682c102a6c5ebc5b0fb8c278198788"
+  },
+  "signatures": [
+    {
+      "signataire": "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+      "mode": "eip712",
+      "signature": "0xed88e43b862b530c341b0e107b2a8df3bb8e5d6b61d1c428844999170868c4ed310108ed34005081a8fb1cd8b4acc47326b8ecda31743dee34ceed0ea4da8d301c"
+    },
+    {
+      "signataire": "0xc6b64e79fC462a5530e10e0C3e6c7F04352ac5a9",
+      "mode": "eip712",
+      "signature": "0x9d4ec4e952b11317db5bef767377920b1016e2f7e0c20721444b3971a69868c7527659a206cd31b513d006ddc39abb8f6b766de9ddf790b47d9c6aef0155af3e1c"
+    }
+  ],
+  "execution": {
+    "transaction": "0xf5f9cd82d4f7f77e49c4077b67b69d4b901736383713d089be1a923a498fece2",
+    "bloc": 332613744,
+    "succes": true
+  }
+}

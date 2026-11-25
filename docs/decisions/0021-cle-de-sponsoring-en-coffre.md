@@ -7,6 +7,8 @@
 - **Met en œuvre** : [0004](0004-frais-sponsorises.md), [0007](0007-portefeuille-safe-pimlico.md)
   (service de sponsoring) et la condition 4 du premier déploiement sur Arbitrum One
   ([0005](0005-contrat-du-registre.md#conditions-du-premier-déploiement-sur-arbitrum-one))
+- **Surveillance (§ 5) et réapprovisionnement (§ 4)** : mis en œuvre par
+  [0022](0022-veilleur-et-alertes.md)
 
 ## Contexte
 
