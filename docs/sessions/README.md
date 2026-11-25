@@ -25,6 +25,7 @@ Chaque conversation laisse ici un fichier `AAAA-MM-JJ-sujet.md` contenant son bi
 | 2026-11-24 | Acceptation de la décision 0005 : contrôle du stockage avant mise à jour, audit externe avant Arbitrum One, amendement de la constitution (jalon 1 → 2) | [2026-11-24-acceptation-registre.md](2026-11-24-acceptation-registre.md) |
 | 2026-11-24 | Préparation de l'audit externe du registre : licence Apache-2.0 (0018), version candidate `registre-audit-rc1`, couverture 100 %, Slither et Wake, dossier pour l'auditeur et cahier des charges (0019) | [2026-11-24-preparation-audit.md](2026-11-24-preparation-audit.md) |
 | 2026-11-25 | Signataires et procédure de signature de la Safe de l'éditeur : décision 0020, outil autonome `operation_safe.py`, procédure du signataire, annonces, répétition sur Arbitrum Sepolia (condition 3 de 0005) | [2026-11-25-signature-safe.md](2026-11-25-signature-safe.md) |
+| 2026-11-25 | Clé de sponsoring du paymaster en coffre : décision 0021, service de sponsoring (quotas, plafonds), AWS KMS en production et SoftHSM2 en phase 1, rotation vers un nouveau paymaster sur Arbitrum Sepolia (condition 4 de 0005) | [2026-11-25-cle-de-sponsoring.md](2026-11-25-cle-de-sponsoring.md) |
 
 ## Modèle
 
