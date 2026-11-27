@@ -1,0 +1,43 @@
+{
+  "format": "phonetok.operation-safe.1",
+  "type": "alimenter-relais",
+  "description": "Alimenter l'adresse de relais (0x7f2312fbBdC52406d53A1956Da8c08d4ed566362) de 0.002 ETH",
+  "parametres": [
+    "complement"
+  ],
+  "chainId": 421614,
+  "safe": "0x9c562DFD8dA2D5A10cbf454c2eBC4Ad2F9dFB00a",
+  "cible": "0x7f2312fbBdC52406d53A1956Da8c08d4ed566362",
+  "valeur": "2000000000000000",
+  "donnees": "0x",
+  "operation": 0,
+  "safeTxGas": "0",
+  "baseGas": "0",
+  "gasPrice": "0",
+  "gasToken": "0x0000000000000000000000000000000000000000",
+  "refundReceiver": "0x0000000000000000000000000000000000000000",
+  "nonce": 24,
+  "preparee": "2026-11-27T15:54:38+00:00",
+  "condensats": {
+    "domaine": "0xb3aea0221ab13c7ed86c48659c4e00dbe050cedfba3530cde03d9b585fca25f6",
+    "message": "0x63bf240cf5fe274ce958047722f0c95fad03a50654ba7624e38837cde063c538",
+    "safeTx": "0xbea4461597f77f6443338d0ffecb6f0f184c9150ee37a6efed24f4e645220343"
+  },
+  "signatures": [
+    {
+      "signataire": "0x561Eb65e80C5A0B30A66e08db0a3fC0ea0FAACEb",
+      "mode": "eip712",
+      "signature": "0xfc4a701260564cc980993745f6765dc3077c7036213727cdaf85fc9d748e9e5722551c05a2d634bac800e89b2b2a8439621aaeb166390b2addc740b4835de8db1c"
+    },
+    {
+      "signataire": "0x53cAd0371987CDC87f90a9219B8e4188A3149337",
+      "mode": "message",
+      "signature": "0x88e3498c5ed6e73d454a29a7e304e243dfce2c0efb3e1aee470f1b49fde4f5153ccfea04cdcabb1078e6e701890d5e956afc07f0da54e1314dea9b942d540c1e1b"
+    }
+  ],
+  "execution": {
+    "transaction": "0x85b3c6bfebf362f673e80bd0ebb9b00317f0dde08e5bfc3067040004fc694995",
+    "bloc": 333186622,
+    "succes": true
+  }
+}

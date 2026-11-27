@@ -126,6 +126,7 @@ export interface Resume {
   reseau: string;
   bloc: bigint;
   depot: string;
+  relais?: string;
   conditions: string[];
   compte24h: Record<Niveau, number>;
   operationsEnAttente: string[];
@@ -146,6 +147,7 @@ export function composerBilan(r: Resume, dest: Destinataires): Courriel | null {
   const corps = [
     `Réseau : ${r.reseau} ; dernier bloc lu : ${r.bloc}`,
     `Dépôt du paymaster : ${r.depot}`,
+    ...(r.relais ? [`Adresse de relais : ${r.relais}`] : []),
     `Constats des dernières 24 h : ${r.compte24h.critique} critique(s), ${r.compte24h.avertissement} avertissement(s), ${r.compte24h.info} info(s)`,
     `Conditions en cours : ${r.conditions.length ? `\n${r.conditions.map((c) => `  - ${c}`).join("\n")}` : "aucune"}`,
     `Opérations du timelock en attente : ${r.operationsEnAttente.length ? `\n${r.operationsEnAttente.map((c) => `  - ${c}`).join("\n")}` : "aucune"}`,

@@ -16,7 +16,7 @@ import type { Address, PublicClient } from "viem";
 import { emetteur, jwtSigne, verifierAttestation, type AttestationRevelee } from "./attestation.ts";
 import { cidBrut } from "./cid.ts";
 import { empreinteEnveloppe, empreinteJwt } from "./enveloppe.ts";
-import type { NoeudIpfs } from "./ipfs.ts";
+import type { LecteurIpfs } from "./ipfs.ts";
 import { cleRevendeurAEmission, emissionDuJeton, type Emission } from "./registre.ts";
 
 export type PresentationVerifiee = { emission: Emission; attestation: AttestationRevelee };
@@ -28,7 +28,7 @@ export async function verifierPresentationJeton(p: {
   presentation: string;
   /** Enveloppe jointe par le détenteur ; sinon lue sur IPFS. */
   enveloppe?: Uint8Array;
-  ipfs?: NoeudIpfs;
+  ipfs?: LecteurIpfs;
   indiceBloc?: bigint;
 }): Promise<PresentationVerifiee> {
   const emission = await emissionDuJeton(p.client, p.registre, p.idJeton, { indiceBloc: p.indiceBloc });

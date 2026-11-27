@@ -9,12 +9,12 @@ graph LR
 
       16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
       style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      17["<div style='font-weight: bold'>Passerelle de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem (proposé, 0008, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Seule porte d'entrée publique<br />côté serveur : dépose et<br />épingle les attestations<br />chiffrées (le RPC IPFS n'est<br />jamais exposé) ; relaie les<br />opérations ERC-4337<br />(handleOps, bundler de<br />l'éditeur) et les<br />transactions de récupération.<br />Ne voit que des données<br />chiffrées ou publiques.</div>"]
+      17["<div style='font-weight: bold'>Passerelle de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Seule porte d'entrée publique<br />côté serveur, sans pouvoir<br />sur les jetons : dépose et<br />épingle les attestations<br />chiffrées que signe un<br />revendeur inscrit (le RPC<br />IPFS n'est jamais exposé) ;<br />bundler ERC-4337 standard<br />(handleOps, notre paymaster<br />ou aucun, simulation avant<br />envoi) ; relais d'une liste<br />fermée de transactions de<br />récupération. Ne voit que des<br />données chiffrées ou<br />publiques (0024).</div>"]
       style 17 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      18["<div style='font-weight: bold'>Service de récupération (gardien de l'éditeur)</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js (proposé, 0015, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Gardien n° 3 du compte :<br />confirme une récupération<br />après vérification hors<br />chaîne du demandeur ;<br />conserve scellée sa part de<br />la graine de chiffrement et<br />ne la remet qu'au compte<br />récupéré. Seul, il ne peut<br />rien (seuil 2 sur 3).</div>"]
-      style 18 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      19[("<div style='font-weight: bold'>Coffre du gardien</div><div style='font-size: 70%; margin-top: 0px'>[Container: KMS ou HSM]</div><div style='font-size: 80%; margin-top:10px'>Clé ECDSA non exportable du<br />gardien de l'éditeur,<br />distincte des clés de<br />sponsoring et du pepper<br />(0015).</div>")]
+      19["<div style='font-weight: bold'>Service de récupération (gardien de l'éditeur)</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js (proposé, 0015, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Gardien n° 3 du compte :<br />confirme une récupération<br />après vérification hors<br />chaîne du demandeur ;<br />conserve scellée sa part de<br />la graine de chiffrement et<br />ne la remet qu'au compte<br />récupéré. Seul, il ne peut<br />rien (seuil 2 sur 3).</div>"]
       style 19 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      20[("<div style='font-weight: bold'>Coffre du gardien</div><div style='font-size: 70%; margin-top: 0px'>[Container: KMS ou HSM]</div><div style='font-size: 80%; margin-top:10px'>Clé ECDSA non exportable du<br />gardien de l'éditeur,<br />distincte des clés de<br />sponsoring et du pepper<br />(0015).</div>")]
+      style 20 fill:#438dd5,stroke:#2e6295,color:#ffffff
     end
 
     2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
@@ -28,12 +28,12 @@ graph LR
 
     2-. "<div>1. Sur un nouveau téléphone,<br />crée une passkey et demande<br />la récupération</div><div style='font-size: 70%'></div>" .->16
     5-. "<div>2. Le proche confirme</div><div style='font-size: 70%'></div>" .->16
-    16-. "<div>3. Demande la confirmation du<br />gardien de l'éditeur</div><div style='font-size: 70%'>[HTTPS]</div>" .->18
-    7-. "<div>4. Vérifie hors chaîne<br />l'identité du demandeur</div><div style='font-size: 70%'></div>" .->18
-    18-. "<div>5. Signe la confirmation</div><div style='font-size: 70%'></div>" .->19
-    18-. "<div>6. Fait relayer les<br />confirmations</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
+    16-. "<div>3. Demande la confirmation du<br />gardien de l'éditeur</div><div style='font-size: 70%'>[HTTPS]</div>" .->19
+    7-. "<div>4. Vérifie hors chaîne<br />l'identité du demandeur</div><div style='font-size: 70%'></div>" .->19
+    19-. "<div>5. Signe la confirmation</div><div style='font-size: 70%'></div>" .->20
+    19-. "<div>6. Fait relayer les<br />confirmations</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
     17-. "<div>7. Lance le délai de garde<br />(Candide), puis finalise : la<br />nouvelle passkey devient<br />propriétaire</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
-    16-. "<div>8. Récupère la part scellée<br />du service</div><div style='font-size: 70%'>[HTTPS]</div>" .->18
+    16-. "<div>8. Récupère la part scellée<br />du service</div><div style='font-size: 70%'>[HTTPS]</div>" .->19
     5-. "<div>9. Le proche remet sa part :<br />la clé de chiffrement est<br />reconstituée</div><div style='font-size: 70%'></div>" .->16
 
   end

@@ -38,7 +38,7 @@ l'opération, sauf la signature du compte : modifier quoi que ce soit l'invalide
 | [src/initialiser.ts](src/initialiser.ts) | Génération de la clé dans le coffre PKCS#11 |
 | [src/administrer.ts](src/administrer.ts) | Blocage et déblocage de comptes |
 | [src/vecteur.ts](src/vecteur.ts) | Vecteur pour la suite Foundry (`SponsoringCoffre.t.sol`) |
-| [docker/initialiser-jeton.sh](docker/initialiser-jeton.sh) | Jeton SoftHSM2 `phonetok-sponsoring` (distinct du pepper) et ses PIN |
+| [docker/initialiser-jeton.sh](docker/initialiser-jeton.sh) | Jeton SoftHSM2 `phonetok-sponsoring` (distinct du pepper) et ses PIN ; `JETON_PKCS11` choisit un autre jeton (`phonetok-relais` de la passerelle, 0024) |
 
 **Données fictives uniquement** (art. 7 règle 7). Le journal ne contient que des données
 publiques sur la chaîne : compte, fonction, jeton, coût maximal, décision et motif, et,

@@ -19,6 +19,7 @@ d'aucun périmètre audité ; il ne modifie aucun contrat et ne détient aucune 
 Exemples (depuis contracts/) :
   python -I script/operation_safe.py preparer revoquer-revendeur 0xAbc… --sortie op.json
   python -I script/operation_safe.py preparer alimenter-paymaster complement
+  python -I script/operation_safe.py preparer alimenter-relais complement
   python -I script/operation_safe.py verifier op.json
   python -I script/operation_safe.py signer op.json -- --ledger
   python -I script/operation_safe.py executer op.json -- --account relais
@@ -147,7 +148,7 @@ class Contexte:
         return self.dep.get(nom)
 
     def nom_de(self, adresse):
-        for cle in ("registre", "timelock", "paymaster", "paymasterPrecedent", "multisig"):
+        for cle in ("registre", "timelock", "paymaster", "paymasterPrecedent", "multisig", "relais"):
             if self.dep.get(cle) and adr(self.dep[cle]) == adr(adresse):
                 return cle
         return None
@@ -405,8 +406,10 @@ def verifier_operation(ctx, op):
     print("Transaction Safe")
     if int(op["operation"]) != 0:
         rap.refuse("opération DELEGATECALL : jamais signée (scénario Bybit)")
-    if int(op["valeur"]) != 0 and decoder(op["donnees"], APPELS_SAFE)[0] != "deposer()":
-        rap.refuse("la transaction envoie de l'ETH depuis la Safe (seul deposer() du paymaster le peut)")
+    virement = op["donnees"] in ("0x", "")
+    if int(op["valeur"]) != 0 and not virement and decoder(op["donnees"], APPELS_SAFE)[0] != "deposer()":
+        rap.refuse("la transaction envoie de l'ETH depuis la Safe (seuls deposer() du paymaster "
+                   "et le virement à l'adresse de relais le peuvent)")
     for champ in ("safeTxGas", "baseGas", "gasPrice"):
         if int(op[champ]) != 0:
             rap.refuse(f"{champ} non nul : remboursement de gaz non prévu")
@@ -417,8 +420,17 @@ def verifier_operation(ctx, op):
     res = controler_safe(ctx, rap, op, condensats)
     signataires, seuil = res if res else ([], 0)
 
-    sig, val = decoder(op["donnees"], APPELS_SAFE)
-    if sig is None:
+    sig, val = (None, None) if virement else decoder(op["donnees"], APPELS_SAFE)
+    if virement:
+        # Seul virement sans données permis : l'alimentation de l'adresse de relais (0024 § 5).
+        print("\n  Appel : Alimenter l'adresse de relais de la passerelle (virement sans données)")
+        if ctx.nom_de(op["cible"]) != "relais":
+            rap.refuse(f"virement vers {op['cible']} : seule l'adresse de relais consignée (relais) "
+                       "peut recevoir un virement de la Safe")
+        else:
+            rap.ok(f"cible : adresse de relais ({op['cible']})")
+            controler_alimentation_relais(ctx, rap, op["cible"], int(op["valeur"]), signataires)
+    elif sig is None:
         rap.refuse(f"appel inconnu ({op['donnees'][:10]}) : ne pas signer")
     else:
         attendu, libelle = APPELS_SAFE[sig]
@@ -449,9 +461,10 @@ def controler_appel(ctx, rap, sig, val, signataires, cible=None, valeur=0):
         if ctx.appel(registre, "hasRole(bytes32,address)(bool)", role, revendeur) == "true":
             rap.alerte("déjà revendeur : l'opération remplace sa clé publique")
         interdits = {adr(ctx.dep.get(k, ZERO))
-                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent")}
+                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent",
+                               "relais")}
         if adr(revendeur) in interdits | {adr(s) for s in signataires}:
-            rap.refuse("le revendeur est une adresse de l'éditeur (déploiement, sponsoring, Safe)")
+            rap.refuse("le revendeur est une adresse de l'éditeur (déploiement, sponsoring, relais, Safe)")
     elif sig.startswith("revoquerRevendeur"):
         role = ctx.appel(registre, "REVENDEUR()(bytes32)")
         if ctx.appel(registre, "hasRole(bytes32,address)(bool)", role, val[0]) != "true":
@@ -508,9 +521,11 @@ def controler_appel(ctx, rap, sig, val, signataires, cible=None, valeur=0):
         if adr(nouveau) in noms:
             rap.refuse("le signataire entrant l'est déjà")
         interdits = {adr(ctx.dep.get(k, ZERO))
-                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent")}
+                     for k in ("deployeur", "paymasterSignataire", "paymasterSignatairePrecedent",
+                               "relais")}
         if adr(nouveau) in interdits:
-            rap.refuse("le signataire entrant est l'adresse de déploiement ou de sponsoring (0005)")
+            rap.refuse("le signataire entrant est l'adresse de déploiement, de sponsoring ou de relais "
+                       "(0005, 0024)")
         attendu = SENTINELLE if noms and noms[0] == adr(ancien) else (
             noms[noms.index(adr(ancien)) - 1] if adr(ancien) in noms else None)
         if attendu and adr(precedent) != adr(attendu):
@@ -540,6 +555,41 @@ def controler_alimentation(ctx, rap, pm, valeur):
                    "(perte maximale en cas de compromission de la clé : le dépôt, 0021 § 4)")
     else:
         rap.ok("le dépôt reste au plus égal au dépôt cible")
+
+
+def controler_alimentation_relais(ctx, rap, relais, valeur, signataires):
+    """Réapprovisionnement de l'adresse de relais de la passerelle par la Safe (0024 § 5)."""
+    solde = int(cast("balance", relais, "--rpc-url", ctx.rpc))
+    safe = int(cast("balance", ctx.contrat("multisig"), "--rpc-url", ctx.rpc))
+    cible = int(ctx.dep.get("soldeCibleRelais", 0))
+    rap.info(f"montant : {valeur / 1e18:.6f} ETH envoyés par la Safe à l'adresse de relais {relais}")
+    rap.info(f"solde : {solde / 1e18:.6f} ETH → {(solde + valeur) / 1e18:.6f} ETH"
+             + (f" (solde cible : {cible / 1e18:.6f} ETH)" if cible else ""))
+    if valeur <= 0:
+        rap.refuse("aucun montant envoyé : l'opération ne ferait rien")
+    if valeur > safe:
+        rap.refuse(f"solde de la Safe insuffisant : {safe / 1e18:.6f} ETH")
+    else:
+        rap.ok(f"solde de la Safe : {safe / 1e18:.6f} ETH")
+    # L'adresse de relais n'a aucun pouvoir (0024 § 5) : ni clé de l'éditeur, ni rôle.
+    autres = {adr(ctx.dep.get(k, ZERO)): k for k in ("deployeur", "paymasterSignataire",
+                                                      "paymasterSignatairePrecedent", "multisig")}
+    if adr(relais) in autres:
+        rap.refuse(f"l'adresse de relais est aussi « {autres[adr(relais)]} » : elle doit être distincte")
+    if adr(relais) in {adr(s) for s in signataires}:
+        rap.refuse("l'adresse de relais est signataire de la Safe")
+    registre = ctx.contrat("registre")
+    roles = {"REVENDEUR": ctx.appel(registre, "REVENDEUR()(bytes32)"), "administrateur": ZERO32}
+    for nom, role in roles.items():
+        if ctx.appel(registre, "hasRole(bytes32,address)(bool)", role, relais) == "true":
+            rap.refuse(f"l'adresse de relais a le rôle {nom} dans le registre")
+    if not cible:
+        rap.alerte("solde cible absent du fichier de déploiement (soldeCibleRelais) : montant non contrôlé")
+    elif solde + valeur > cible:
+        rap.alerte(f"le solde dépasserait le solde cible de {(solde + valeur - cible) / 1e18:.6f} ETH "
+                   "(perte maximale si la clé de relais est compromise : son solde)")
+    else:
+        rap.ok("le solde reste au plus égal au solde cible")
 
 
 def trouver_programmation(ctx, ident, depuis=None):
@@ -620,6 +670,24 @@ def preparer(args):
             valeur = int(p[0])
         donnees = cast("calldata", "deposer()")
         desc = f"Alimenter le dépôt du paymaster ({cible}) de {valeur / 1e18:g} ETH"
+    elif t == "alimenter-relais":
+        # alimenter-relais <montant en wei | complement> : virement sans données vers l'adresse
+        # de relais de la passerelle consignée (0024 § 5), seule exception de ce genre.
+        cible = ctx.contrat("relais")
+        if not cible:
+            raise Refus("adresse de relais absente du fichier de déploiement (relais)")
+        if p[0] == "complement":
+            objectif = int(ctx.dep.get("soldeCibleRelais", 0))
+            if not objectif:
+                raise Refus("solde cible absent du fichier de déploiement (soldeCibleRelais)")
+            solde = int(cast("balance", cible, "--rpc-url", ctx.rpc))
+            if solde >= objectif:
+                raise Refus(f"solde déjà au solde cible ({solde / 1e18:g} ETH) : rien à compléter")
+            valeur = objectif - solde
+        else:
+            valeur = int(p[0])
+        donnees = "0x"
+        desc = f"Alimenter l'adresse de relais ({cible}) de {valeur / 1e18:g} ETH"
     elif t == "remplacer-signataire":
         noms = json.loads(cast("call", safe, "getOwners()(address[])", "--rpc-url", ctx.rpc,
                                "--json"))[0]
@@ -912,7 +980,8 @@ def principal():
     p = sous("preparer", help="construire une opération")
     p.add_argument("type", choices=["autoriser-revendeur", "revoquer-revendeur",
                                     "programmer-mise-a-jour", "annuler", "retirer-fonds",
-                                    "alimenter-paymaster", "remplacer-signataire"])
+                                    "alimenter-paymaster", "alimenter-relais",
+                                    "remplacer-signataire"])
     p.add_argument("parametres", nargs="*")
     p.add_argument("--nonce", type=int, help="nonce Safe (défaut : nonce courant)")
     p.add_argument("--sortie")

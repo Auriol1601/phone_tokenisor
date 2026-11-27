@@ -1,0 +1,40 @@
+# Phase 1 : testnet uniquement. Voir README.md.
+# Le nœud IPFS (services/ipfs) doit être démarré : la passerelle rejoint son réseau et
+# parle à son API RPC, qui n'est jamais exposée.
+services:
+  passerelle:
+    build:
+      context: ../..
+      dockerfile: services/passerelle/Dockerfile
+    image: phonetok-passerelle:phase1
+    ports:
+      - "127.0.0.1:8070:8070"
+    environment:
+      # Paymaster en service (contracts/deployments/421614.json) : registre et point d'entrée y sont lus.
+      PAYMASTER: "${PAYMASTER:?adresse du paymaster attendue}"
+      URL_NOEUD: "https://sepolia-rollup.arbitrum.io/rpc"
+      URL_IPFS_API: "http://kubo:5001"
+      QUOTA_DEPOTS_REVENDEUR_JOUR: "200"
+      QUOTA_OPERATIONS_COMPTE_JOUR: "30"
+      QUOTA_RELAIS_COMPTE_JOUR: "10"
+      GAZ_RELAIS_MAX: "1000000"
+      # 25 % du solde cible de l'adresse de relais par 24 h ; sur Sepolia, solde cible de 0,002 ETH.
+      BUDGET_RELAIS_JOUR_WEI: "500000000000000"
+    volumes:
+      - coffre:/var/lib/softhsm
+      - etat:/var/lib/passerelle
+      - journal:/var/log/passerelle
+    networks:
+      - defaut
+      - ipfs
+
+networks:
+  defaut:
+  ipfs:
+    name: ipfs_default
+    external: true
+
+volumes:
+  coffre:
+  etat:
+  journal:

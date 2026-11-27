@@ -97,6 +97,7 @@ export class ChaineViem implements LecteurChaine {
       ref.paymasterPrecedent ? lire<bigint>(ref.paymasterPrecedent, "solde") : Promise.resolve(undefined),
       this.horodatage(bloc),
     ]);
+    const soldeRelais = ref.relais ? await this.client.getBalance({ address: ref.relais, blockNumber: bloc }) : undefined;
     return {
       bloc,
       horodatage,
@@ -110,6 +111,7 @@ export class ChaineViem implements LecteurChaine {
       signatairePaymaster: signataire,
       solde,
       ...(soldePrecedent !== undefined ? { soldePrecedent } : {}),
+      ...(soldeRelais !== undefined ? { soldeRelais } : {}),
     };
   }
 

@@ -9,7 +9,10 @@ la phase 1 :
    et lui délivre un jeton d'API ;
 2. le revendeur obtient le HMAC de l'IMEI auprès du service de consultation ;
 3. il établit l'attestation d'achat (SD-JWT signé), la chiffre pour le vendeur et pour
-   lui-même et la dépose sur IPFS ([0006](../docs/decisions/0006-attestation.md)) ;
+   lui-même et la dépose sur IPFS ([0006](../docs/decisions/0006-attestation.md)) par la
+   passerelle de l'éditeur, dépôt signé par sa clé ES256 inscrite ([0024](../docs/decisions/0024-passerelle-de-l-editeur.md)).
+   Toutes les opérations ERC-4337 passent par le bundler de la passerelle, et les
+   transactions de récupération par son relais ;
 4. il émet le jeton, avec le CID de l'attestation, vers le compte Safe du vendeur, pas encore
    déployé ;
 5. CU2 — l'acquéreur consulte l'IMEI (statut, concordance du jeton présenté) ;
@@ -44,6 +47,7 @@ la phase 1 :
 | [src/multisig.ts](src/multisig.ts) | Safe de l'éditeur : transactions signées par ses signataires (keystores de test), relayées par l'éditeur |
 | [src/service.ts](src/service.ts) | Client du service de consultation, jetons d'API |
 | [src/sponsoring.ts](src/sponsoring.ts) | Client du service de sponsoring (décision 0021) |
+| [src/passerelle.ts](src/passerelle.ts) | Client de la passerelle : bundler JSON-RPC standard et relais de la récupération (décision 0024) |
 | [../attestation/](../attestation/README.md) | Attestation : SD-JWT, chiffrement, IPFS, vérification (décision 0006) |
 | [test/vecteurs.test.ts](test/vecteurs.test.ts) | Le portage reproduit Solidity et la chaîne |
 
@@ -51,10 +55,11 @@ la phase 1 :
 
 Prérequis : Node 22.18 ou plus, Foundry (`cast` dans le `PATH`, keystore
 `phonetok-sepolia` et son mot de passe dans `~/.foundry/phonetok-sepolia.mdp`), Docker, le
-service de consultation, le service de sponsoring et le nœud IPFS démarrés (voir
-[services/consultation](../services/consultation/README.md),
-[services/sponsoring](../services/sponsoring/README.md) et
-[services/ipfs](../services/ipfs/README.md)), dépendances de
+service de consultation, le service de sponsoring, le nœud IPFS et la passerelle de
+l'éditeur démarrés (voir [services/consultation](../services/consultation/README.md),
+[services/sponsoring](../services/sponsoring/README.md),
+[services/ipfs](../services/ipfs/README.md) et
+[services/passerelle](../services/passerelle/README.md)), dépendances de
 [attestation/](../attestation/README.md) installées (`npm ci`).
 
 ```sh
@@ -66,7 +71,7 @@ npm test                       # vecteurs (lecture seule)
 ```
 
 Variables : `ARBITRUM_SEPOLIA_RPC_URL`, `URL_SERVICE` (défaut `http://localhost:8080`),
-`URL_SPONSORING` (défaut `http://localhost:8090`), `CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `COMPTES_SIGNATAIRES` (signataires de la Safe, défaut
+`URL_SPONSORING` (défaut `http://localhost:8090`), `URL_PASSERELLE` (défaut `http://localhost:8070`), `CAST`, `COMPTE_FOUNDRY`, `FICHIER_MDP`, `COMPTES_SIGNATAIRES` (signataires de la Safe, défaut
 `phonetok-signataire-1,phonetok-signataire-2`, mots de passe dans `~/.foundry/<nom>.mdp`), `URL_IPFS_API` (défaut `http://127.0.0.1:5001`),
 `URL_IPFS_PASSERELLE` (défaut `http://127.0.0.1:8081`).
 

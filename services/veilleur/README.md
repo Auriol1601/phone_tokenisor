@@ -19,6 +19,9 @@ Il surveille :
 - l'implémentation du registre, les rôles, le propriétaire et la clé du paymaster ;
 - la **dépense du paymaster, rapprochée du journal** (0021 § 5) ;
 - le **dépôt** : alerte à 50 %, réapprovisionnement à 25 % (0021 § 4) ;
+- le **solde de l'adresse de relais** de la passerelle (`relais`, `soldeCibleRelais` dans le
+  fichier de déploiement) : alerte à 50 %, réapprovisionnement à 25 % ; le virement de la
+  Safe vers elle est une transaction prévue (0024 § 5) ;
 - les alertes du journal, le budget journalier et la santé du service de sponsoring.
 
 Le tableau complet, avec les niveaux, les destinataires et la conduite à tenir, est au § 2

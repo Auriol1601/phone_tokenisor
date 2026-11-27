@@ -81,6 +81,7 @@ export async function cycle(cfg: Config, chaine: LecteurChaine, options: { sansE
   let constats: Constat[];
   let tete: bigint;
   let depot = "non lu";
+  let soldeRelais: string | undefined;
   let lectureOk = true;
   try {
     tete = (await chaine.dernierBloc()) - BigInt(cfg.confirmations);
@@ -97,6 +98,7 @@ export async function cycle(cfg: Config, chaine: LecteurChaine, options: { sansE
     depot = ref.depotCible
       ? `${ethTexte(etat.solde)} (${(Number((etat.solde * 10_000n) / ref.depotCible) / 100).toFixed(1).replace(".", ",")} % du dépôt cible de ${ethTexte(ref.depotCible)})`
       : ethTexte(etat.solde);
+    if (etat.soldeRelais !== undefined) soldeRelais = ethTexte(etat.soldeRelais);
     // Le journal se lit après les événements : une signature précède toujours sa dépense.
     let journal: LectureJournal | null = null;
     let journalErreur: string | undefined;
@@ -161,6 +163,7 @@ export async function cycle(cfg: Config, chaine: LecteurChaine, options: { sansE
         reseau,
         bloc: tete,
         depot,
+        ...(soldeRelais ? { relais: soldeRelais } : {}),
         conditions: constats.filter((c) => c.persistant).map((c) => `[${c.niveau}] ${c.objet}`),
         compte24h: compte,
         operationsEnAttente: Object.entries(e.veille.operations)

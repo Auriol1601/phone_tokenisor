@@ -45,6 +45,8 @@ export interface EtatChaine {
   signatairePaymaster: Address;
   solde: bigint;
   soldePrecedent?: bigint;
+  /** Solde de l'adresse de relais de la passerelle (0024 § 5). */
+  soldeRelais?: bigint;
 }
 
 export interface OperationSuivie {
@@ -111,6 +113,11 @@ const REFLEXE_DEPOT =
   "Réapprovisionner (procédure du signataire, « Réapprovisionner le paymaster ») : " +
   "operation_safe.py preparer alimenter-paymaster complement, deux signatures.";
 
+const REFLEXE_RELAIS =
+  "Réapprovisionner l'adresse de relais (procédure du signataire, « Réapprovisionner l'adresse de relais ») : " +
+  "operation_safe.py preparer alimenter-relais complement, deux signatures. En attendant, les applications " +
+  "peuvent passer par un autre bundler ou relais (décision 0024).";
+
 const iso = (t: number) => `${new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 const memes = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -129,6 +136,7 @@ export function analyser(l: Lecture, v: Veille): Constat[] {
       ["paymaster", ref.paymaster],
       ["paymaster précédent", ref.paymasterPrecedent],
       ["point d'entrée", ref.entryPoint],
+      ["adresse de relais", ref.relais],
     ] as const) {
       if (adr && memes(a, adr)) return nom;
     }
@@ -240,10 +248,14 @@ export function analyser(l: Lecture, v: Veille): Constat[] {
         evenement(e, "critique", `Safe de l'éditeur : ${e.nom} (jamais prévu par la procédure)`, Object.entries(a).map(([k, x]) => `${k} : ${String(x)}`), TOUS, REFLEXE_SIGNATAIRE);
         break;
       case "SafeMultiSigTransaction": {
-        const appel = decoderAppel(a.data as Hex);
-        const delegue = Number(a.operation) !== 0;
-        const imprevu = delegue || appel.fonction === null || !APPELS_PREVUS_SAFE.has(appel.fonction);
         const valeur = a.value as bigint;
+        // Seul virement prévu : la Safe alimente l'adresse de relais, sans données (0024 § 5).
+        const versRelais = !!ref.relais && memes(a.to as string, ref.relais) && (a.data as Hex) === "0x" && valeur > 0n;
+        const appel = versRelais
+          ? { fonction: "alimenterRelais", libelle: "alimenter l'adresse de relais", texte: "virement sans données" }
+          : decoderAppel(a.data as Hex);
+        const delegue = Number(a.operation) !== 0;
+        const imprevu = delegue || (!versRelais && (appel.fonction === null || !APPELS_PREVUS_SAFE.has(appel.fonction)));
         evenement(
           e,
           imprevu ? "critique" : "info",
@@ -369,6 +381,16 @@ export function analyser(l: Lecture, v: Veille): Constat[] {
       condition("depot-reapprovisionner", "avertissement", "Dépôt du paymaster sous 25 % : réapprovisionner", [...texte, `Complément : ${ethTexte(ref.depotCible - s.solde)}`], TOUS, REFLEXE_DEPOT);
     } else if (s.solde * 2n < ref.depotCible) {
       condition("depot-alerte", "avertissement", "Dépôt du paymaster sous 50 %", [...texte, "Préparer le réapprovisionnement (seuil d'action : 25 %)"], EXPLOITATION);
+    }
+  }
+  // Adresse de relais (0024 § 5) : alerte à 50 %, réapprovisionnement à 25 % du solde cible.
+  if (ref.relais && ref.soldeCibleRelais && ref.soldeCibleRelais > 0n && s.soldeRelais !== undefined) {
+    const pc = Number((s.soldeRelais * 10_000n) / ref.soldeCibleRelais) / 100;
+    const texte = [`Adresse de relais ${ref.relais} : ${ethTexte(s.soldeRelais)} (${pc.toFixed(1).replace(".", ",")} % du solde cible de ${ethTexte(ref.soldeCibleRelais)})`];
+    if (s.soldeRelais * 4n < ref.soldeCibleRelais) {
+      condition("relais-reapprovisionner", "avertissement", "Adresse de relais sous 25 % : réapprovisionner", [...texte, `Complément : ${ethTexte(ref.soldeCibleRelais - s.soldeRelais)}`], TOUS, REFLEXE_RELAIS);
+    } else if (s.soldeRelais * 2n < ref.soldeCibleRelais) {
+      condition("relais-alerte", "avertissement", "Adresse de relais sous 50 %", [...texte, "Préparer le réapprovisionnement (seuil d'action : 25 %)"], EXPLOITATION);
     }
   }
   if (ref.paymasterPrecedent && (s.soldePrecedent ?? 0n) > 0n) {

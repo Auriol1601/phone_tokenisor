@@ -26,27 +26,34 @@
  *  16. révocation du revendeur : le service refuse son jeton d'API ; l'attestation reste vérifiable.
  *
  * Chaque étape lit l'état réel de la chaîne. Données fictives (art. 7 règle 7) ; clés
- * jetables en mémoire seulement ; l'adresse de l'éditeur signe par `cast` et son keystore.
+ * jetables en mémoire seulement.
  * Gouvernance (décision 0005) : les revendeurs sont autorisés et révoqués par la Safe de
- * l'éditeur (2 signatures sur 3, keystores de test) ; l'adresse de l'éditeur n'a aucun rôle
- * dans le registre, elle relaie et sert de bundler. Le sponsoring est signé par le service de
- * sponsoring, dont la clé secp256k1 est dans un coffre et n'en sort pas (décision 0021).
- * Prérequis : service de consultation (services/consultation) et nœud IPFS (services/ipfs)
- * démarrés (`docker compose up -d`).
+ * l'éditeur (2 signatures sur 3, keystores de test), dont l'adresse de testnet de l'éditeur
+ * relaie les transactions (`cast` et son keystore) ; elle approvisionne aussi le revendeur
+ * jetable. Le sponsoring est signé par le service de sponsoring, dont la clé secp256k1 est
+ * dans un coffre (décision 0021).
+ * Passerelle de l'éditeur (décision 0024) : dépôt signé des attestations sur IPFS et
+ * lecture ; bundler (`handleOps`) et relais de la récupération, payés par l'adresse de
+ * relais, clé en coffre, sans aucun rôle.
+ * Prérequis : service de consultation, service de sponsoring, nœud IPFS et passerelle
+ * démarrés (`docker compose up -d` dans services/…).
  */
 import { createHmac, randomInt } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   concat,
   createPublicClient,
+  decodeFunctionResult,
   createWalletClient,
   decodeEventLog,
   encodeFunctionData,
   http,
   isAddressEqual,
+  hexToBigInt,
   keccak256,
   parseAbi,
   parseEther,
+  size,
   toHex,
   type Address,
   type Hex,
@@ -72,7 +79,7 @@ import {
   type CleChiffrement,
 } from "../../attestation/src/enveloppe.ts";
 import { attestationFictive } from "../../attestation/src/fictif.ts";
-import { NoeudIpfs } from "../../attestation/src/ipfs.ts";
+import { NoeudIpfs, PasserelleEditeur } from "../../attestation/src/ipfs.ts";
 import {
   cleDepuisGraine,
   clePubliqueBase64,
@@ -83,8 +90,10 @@ import {
 } from "../../attestation/src/sauvegarde.ts";
 import { verifierPresentationJeton } from "../../attestation/src/verification.ts";
 import { chiffreLuhn } from "../../services/consultation/src/imei.ts";
+import { ABI_NODE_INTERFACE, estimerPreVerification, NODE_INTERFACE } from "../../services/passerelle/src/gaz.ts";
 import { Administrateur } from "./administrateur.ts";
 import { MultisigEditeur } from "./multisig.ts";
+import { ClientPasserelle } from "./passerelle.ts";
 import { condensat, tirerDefi, verifier } from "./preuve.ts";
 import {
   ABI_MODULE_RECUPERATION,
@@ -120,6 +129,7 @@ import {
   signatureWebAuthn,
   signerMessage,
   signerOperation,
+  SAFE_L2_141,
   WEBAUTHN_SHARED_SIGNER_021,
   type Passkey,
   type Recuperation,
@@ -131,11 +141,21 @@ const CHAINE = arbitrumSepolia.id;
 const RPC = process.env.ARBITRUM_SEPOLIA_RPC_URL ?? "https://sepolia-rollup.arbitrum.io/rpc";
 const deploiements = JSON.parse(
   readFileSync(new URL(`../../contracts/deployments/${CHAINE}.json`, import.meta.url), "utf8"),
-) as { registre: Address; paymaster: Address; multisig?: Address; timelock?: Address };
+) as {
+  registre: Address;
+  paymaster: Address;
+  paymasterPrecedent?: Address;
+  multisig?: Address;
+  timelock?: Address;
+  deployeur?: Address;
+  relais?: Address;
+  signataires?: Address[];
+};
 const REGISTRE = deploiements.registre;
 const PAYMASTER = deploiements.paymaster;
 const SERVICE = process.env.URL_SERVICE ?? "http://localhost:8080";
 const SPONSORING = process.env.URL_SPONSORING ?? "http://localhost:8090";
+const PASSERELLE = process.env.URL_PASSERELLE ?? "http://localhost:8070";
 const VERIFICATEUR = "https://acquereur.phonetok.test";
 /** Champs que l'acquéreur demande (CU2), puis ceux que le revendeur transmet aux forces de l'ordre (CU3). */
 const CHAMPS_ACQUEREUR: Champ[] = ["modele", "date_vente", "facture"];
@@ -157,8 +177,11 @@ const GAZ = {
   paymaster: 30_000n,
   statut: 60_000n,
   transfert: 100_000n,
+  /** Demandes refusées par le sponsoring seulement (jamais soumises) ; sinon, estimé (0024). */
   preVerification: 60_000n,
 };
+/** Longueur de `paymasterAndData` signé : en-tête (52) ‖ validAfter (6) ‖ validUntil (6) ‖ signature (65). */
+const LONGUEUR_PAYMASTER_SIGNE = 129;
 
 const ABI_REGISTRE = parseAbi([
   "function autoriserRevendeur(address revendeur, bytes clePublique)",
@@ -176,6 +199,7 @@ const ABI_REGISTRE = parseAbi([
 const ROLE_ADMINISTRATEUR = zeroHash;
 const ROLE_METTEUR_A_JOUR = keccak256(toHex("METTEUR_A_JOUR"));
 const ROLE_GESTIONNAIRE = keccak256(toHex("GESTIONNAIRE_REVENDEURS"));
+const ROLE_REVENDEUR = keccak256(toHex("REVENDEUR"));
 
 // --- Journal (format lu par contracts/script/mesurer_couts.py) et contrôles ---
 
@@ -225,26 +249,47 @@ function imeiFictif(): string {
 
 const client = createPublicClient({ chain: arbitrumSepolia, transport: http(RPC) });
 const service = new ServiceConsultation(SERVICE);
-const ipfs = new NoeudIpfs();
+/** Dépôt et lecture des attestations : par la passerelle (0024). */
+const ipfs = new PasserelleEditeur(PASSERELLE);
+/** Nœud de l'éditeur : contrôle de l'épinglage par l'exploitant seulement (API RPC jamais exposée). */
+const noeud = new NoeudIpfs();
+const passerelle = new ClientPasserelle(PASSERELLE);
+/** Dépense de l'adresse de relais pour chaque handleOps, et remboursement du point d'entrée. */
+const bilanRelais: { hash: Hex; depense: bigint; remboursement: bigint }[] = [];
 
 etape("Préparation : réseau, service, IPFS, éditeur, acteurs jetables");
 exiger((await client.getChainId()) === 421614, "nœud sur Arbitrum Sepolia (jamais Arbitrum One)");
 exiger(await service.sante(), `service de consultation joignable (${SERVICE})`);
-exiger(await ipfs.sante(), `nœud IPFS joignable (${ipfs.api})`);
+exiger(await noeud.sante(), `nœud IPFS de l'éditeur joignable par l'exploitant (${noeud.api})`);
 const editeur = await Administrateur.ouvrir(RPC);
 const sponsoring = new ServiceSponsoring(SPONSORING);
 const santeSponsoring = await sponsoring.sante();
 exiger(santeSponsoring?.ok === true && isAddressEqual(santeSponsoring.paymaster, PAYMASTER), `service de sponsoring joignable (${SPONSORING}), pour le paymaster consigné`);
 const signatairePaymaster = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "SIGNATAIRE" });
 exiger(isAddressEqual(signatairePaymaster, santeSponsoring!.signataire), "la clé du coffre du service est le signataire immuable du paymaster (décision 0021)");
-exiger(!isAddressEqual(signatairePaymaster, editeur.adresse), "la clé de sponsoring n'est pas l'adresse de l'éditeur (relais et bundler)");
+exiger(!isAddressEqual(signatairePaymaster, editeur.adresse), "la clé de sponsoring n'est pas l'adresse de testnet de l'éditeur");
+const santePasserelle = await passerelle.sante();
+exiger(
+  santePasserelle?.ok === true && isAddressEqual(santePasserelle.paymaster, PAYMASTER) && isAddressEqual(santePasserelle.registre, REGISTRE),
+  `passerelle de l'éditeur joignable (${PASSERELLE}), pour ce paymaster et ce registre, nœud IPFS joint`,
+);
+const RELAIS = santePasserelle!.relais;
+exiger(deploiements.relais && isAddressEqual(RELAIS, deploiements.relais), `adresse de relais de la passerelle consignée (${RELAIS}), clé en coffre`);
+exiger(
+  ![signatairePaymaster, editeur.adresse, deploiements.deployeur, deploiements.multisig, ...(deploiements.signataires ?? [])].some((a) => a && isAddressEqual(a, RELAIS)),
+  "adresse de relais distincte : ni clé de sponsoring, ni adresse de déploiement, ni Safe, ni signataire",
+);
+const soldeRelaisAvant = await client.getBalance({ address: RELAIS });
+exiger(soldeRelaisAvant > 0n, `adresse de relais approvisionnée par la Safe : ${soldeRelaisAvant} wei`);
 const { multisig: adresseMultisig, timelock: TIMELOCK } = deploiements;
 exiger(adresseMultisig && TIMELOCK, "gouvernance du registre consignée : Safe de l'éditeur et timelock (décision 0005)");
 const multisig = await MultisigEditeur.ouvrir(client, RPC, adresseMultisig!, editeur);
 const aLeRole = (role: Hex, compte: Address) =>
   client.readContract({ address: REGISTRE, abi: ABI_REGISTRE, functionName: "hasRole", args: [role, compte] });
 const rolesEditeur = await Promise.all([ROLE_ADMINISTRATEUR, ROLE_METTEUR_A_JOUR, ROLE_GESTIONNAIRE].map((r) => aLeRole(r, editeur.adresse)));
-exiger(!rolesEditeur.some(Boolean), "l'adresse de l'éditeur n'a aucun rôle dans le registre (elle relaie et sponsorise seulement)");
+exiger(!rolesEditeur.some(Boolean), "l'adresse de testnet de l'éditeur n'a aucun rôle dans le registre");
+const rolesRelais = await Promise.all([ROLE_ADMINISTRATEUR, ROLE_METTEUR_A_JOUR, ROLE_GESTIONNAIRE, ROLE_REVENDEUR].map((r) => aLeRole(r, RELAIS)));
+exiger(!rolesRelais.some(Boolean), "l'adresse de relais n'a aucun rôle dans le registre (art. 7 règle 4)");
 exiger(
   (await aLeRole(ROLE_ADMINISTRATEUR, TIMELOCK!)) && (await aLeRole(ROLE_METTEUR_A_JOUR, TIMELOCK!)) && (await aLeRole(ROLE_GESTIONNAIRE, multisig.adresse)),
   `administration et mises à jour par le timelock, revendeurs gérés par la Safe (${multisig.seuil} signatures)`,
@@ -296,9 +341,15 @@ console.log(
     `  gardiens du vendeur : proche ${compteProche}, secours ${secours}, service ${serviceRecuperation.address}\n  IMEI fictif ${imei}`,
 );
 
-/** Relais : l'éditeur soumet une transaction et paie le gaz ; n'importe qui pourrait le faire. */
+/**
+ * Relais par la passerelle (0024) : l'adresse de relais soumet la transaction et paie le gaz,
+ * sans remboursement ; n'importe qui pourrait le faire.
+ */
 async function relayer(vers: Address, donnees: Hex, fonction: string): Promise<void> {
-  consigner(await editeur.envoyer(vers, donnees), vers, donnees, fonction);
+  const r = await passerelle.relayer(vers, donnees);
+  if (!r.ok) throw new Error(`relais refusé par la passerelle (${r.code}) : ${r.erreur}`);
+  if (!r.succes) throw new Error(`transaction relayée échouée : ${r.transaction}`);
+  consigner(r.transaction, vers, donnees, fonction);
 }
 
 /** Simulation sur le nœud (rien n'est écrit) : renvoie le motif du refus, vide si l'appel passe. */
@@ -400,9 +451,18 @@ exiger(
   [imei, attestation.acheteur.nom, attestation.numero_serie, attestation.facture.numero].every((s) => !texteEnveloppe.includes(s)),
   `chiffrée pour le vendeur et le revendeur, KEM hybride post-quantique HPKE-9-KE (${enveloppe.length} octets, un bloc IPFS) : ni IMEI, ni nom, ni numéro en clair`,
 );
-const cid = await ipfs.deposer(enveloppe);
-exiger(cid === cidBrut(enveloppe), `déposée sur IPFS, CID recalculé localement : ${cid}`);
-exiger(await ipfs.epingle(cid), "épinglée par le nœud de l'éditeur");
+const identiteRevendeur = { chaine: CHAINE, registre: REGISTRE, adresse: revendeur.address, cle: cleSignatureRevendeur.privateKey };
+const sansSignature = await ipfs.envoyer(enveloppe, {});
+exiger(!sansSignature.ok && sansSignature.code === 401, "passerelle : dépôt non signé refusé (401)");
+const parIntrus = await ipfs.deposer(enveloppe, { ...identiteRevendeur, adresse: privateKeyToAccount(generatePrivateKey()).address });
+exiger(!parIntrus.ok && parIntrus.code === 403, "passerelle : dépôt signé par une adresse sans clé inscrite dans le registre refusé (403)");
+const tropLong = await ipfs.deposer(new Uint8Array(40_000).fill(0x7b), identiteRevendeur);
+exiger(!tropLong.ok && tropLong.code === 413, "passerelle : dépôt de plus de 32 Kio refusé (413)");
+const depot = await ipfs.deposer(enveloppe, identiteRevendeur);
+if (!depot.ok) throw new Error(`dépôt refusé par la passerelle (${depot.code}) : ${depot.erreur}`);
+const cid = depot.cid;
+exiger(cid === cidBrut(enveloppe), `déposée par la passerelle, signée ES256 par la clé inscrite du revendeur ; CID recalculé localement : ${cid}`);
+exiger(await noeud.epingle(cid), "épinglée par le nœud de l'éditeur, dont l'API RPC n'est pas exposée");
 resume.cid = cid;
 
 etape("Émission du jeton, avec le CID de l'attestation, vers le compte du vendeur, pas encore déployé");
@@ -434,13 +494,8 @@ exiger(JSON.stringify(sansJeton.corps) === '{"statut":"actif"}', "sans identifia
 
 etape("Déploiement du compte du vendeur par la fabrique Safe, avec ses gardiens");
 const donneesFabrique = donneesDeploiement(passkeyVendeur, 0n, recuperationVendeur);
-consigner(
-  await editeur.envoyer(SAFE_PROXY_FACTORY_141, donneesFabrique),
-  SAFE_PROXY_FACTORY_141,
-  donneesFabrique,
-  "createProxyWithNonce(address,bytes,uint256)",
-);
-exiger(await attendre(() => client.getCode({ address: compteVendeur }), (c) => !!c), "compte du vendeur déployé à l'adresse prévue");
+await relayer(SAFE_PROXY_FACTORY_141, donneesFabrique, "createProxyWithNonce(address,bytes,uint256)");
+exiger(await attendre(() => client.getCode({ address: compteVendeur }), (c) => !!c), "compte du vendeur déployé à l'adresse prévue, par le relais de la passerelle");
 const gardiensInscrits = await attendre(
   () => client.readContract({ address: MODULE, abi: ABI_MODULE_RECUPERATION, functionName: "getGuardians", args: [compteVendeur] }),
   (g) => g.length === 3,
@@ -460,7 +515,7 @@ exiger(
 
 etape("Le vendeur lit son attestation sur IPFS et la déchiffre ; un tiers ne le peut pas");
 const lue = await ipfs.lire(cid);
-exiger(lue.length === enveloppe.length, "lue par la passerelle, contrôlée contre le CID inscrit dans le jeton");
+exiger(lue.length === enveloppe.length, "lue par la passerelle de l'éditeur, contrôlée contre le CID inscrit dans le jeton");
 const sdJwtVendeur = await dechiffrer(lue, cleChiffrementVendeur);
 exiger(sdJwtVendeur === sdJwt, "le vendeur (propriétaire) déchiffre l'attestation complète");
 exiger((await dechiffrer(lue, cleChiffrementRevendeur)) === sdJwt, "le revendeur émetteur déchiffre sa copie");
@@ -497,6 +552,12 @@ exiger(
 );
 
 etape("Demande de récupération frauduleuse : le vendeur l'annule pendant le délai de garde");
+{
+  const horsListe = await passerelle.relayer(REGISTRE, encodeFunctionData({ abi: ABI_REGISTRE, functionName: "transferFrom", args: [compteVendeur, compteVendeur, 1n] }));
+  exiger(!horsListe.ok && horsListe.code === 422, "passerelle : appel au registre refusé, seul le relais de la récupération est ouvert (422)");
+  const vouee = await passerelle.relayer(MODULE, donneesFinaliser(compteVendeur));
+  exiger(!vouee.ok && vouee.code === 422 && /no ongoing recovery/.test(vouee.erreur), "passerelle : transaction vouée à l'échec refusée après simulation, rien n'est payé");
+}
 // Le proche n'a encore jamais utilisé son compte : le relais le déploie (fabrique, sans permission).
 const donneesProche = donneesDeploiement(passkeyProche, 0n);
 await relayer(SAFE_PROXY_FACTORY_141, donneesProche, "createProxyWithNonce(address,bytes,uint256)");
@@ -687,20 +748,36 @@ async function executer(
     donnees,
     gazVerification: deploiement ? GAZ.validationDeploiement : GAZ.validation,
     gazAppel,
-    gazPreVerification: GAZ.preVerification,
+    gazPreVerification: 0n,
     prixMax: (baseFeePerGas ?? 0n) * 3n,
   });
   op.paymasterAndData = entetePaymaster(PAYMASTER, GAZ.paymaster, 0n);
+  // preVerificationGas : données du lot et composante L1 d'Arbitrum (0024), estimés avant les
+  // signatures, avec leurs longueurs finales. La signature d'essai n'est jamais soumise.
+  const essai = { ...op, paymasterAndData: `0x${"ff".repeat(LONGUEUR_PAYMASTER_SIGNE)}` as Hex };
+  const longueurSignature = size(await signerOperation(client, essai, p, options.signataire));
+  op.preVerificationGas = await estimerPreVerification(op, {
+    pointEntree: ENTRY_POINT_V07,
+    beneficiaire: RELAIS,
+    longueurSignature,
+    longueurPaymasterAndData: LONGUEUR_PAYMASTER_SIGNE,
+    gazL1: lireGazL1,
+  });
   const sponsorisee = await sponsoring.sponsoriser(op);
   if (!sponsorisee.ok) throw new Error(`sponsoring refusé (${sponsorisee.code}) : ${sponsorisee.erreur}`);
   exiger(isAddressEqual(sponsorisee.signataire, signatairePaymaster), "opération signée par le coffre du service de sponsoring");
   op.paymasterAndData = sponsorisee.paymasterAndData;
   op.signature = await signerOperation(client, op, p, options.signataire);
 
-  const donneesLot = encodeFunctionData({ abi: ABI_POINT_ENTREE, functionName: "handleOps", args: [[op], editeur.adresse] });
-  const hash = await editeur.envoyer(ENTRY_POINT_V07, donneesLot);
-  consigner(hash, ENTRY_POINT_V07, donneesLot, null);
-  const recu = await client.waitForTransactionReceipt({ hash });
+  // Soumission par le bundler de la passerelle (API JSON-RPC standard) : handleOps([op], relais).
+  const envoi = await passerelle.envoyerOperation(op, ENTRY_POINT_V07);
+  if (!envoi.ok) throw new Error(`bundler de la passerelle : refus (${envoi.code}) ${envoi.message}`);
+  const recuOp = await passerelle.attendreRecu(envoi.resultat);
+  const hash = recuOp.receipt.transactionHash;
+  const transaction = await client.getTransaction({ hash });
+  consigner(hash, ENTRY_POINT_V07, transaction.input, null);
+  exiger(isAddressEqual(transaction.from, RELAIS) && isAddressEqual(transaction.to!, ENTRY_POINT_V07), "soumise par l'adresse de relais de la passerelle au point d'entrée v0.7 (eth_sendUserOperation)");
+  const recu = await client.getTransactionReceipt({ hash });
   const evenement = recu.logs
     .filter((l) => isAddressEqual(l.address, ENTRY_POINT_V07))
     .map((l) => {
@@ -712,7 +789,26 @@ async function executer(
     })
     .find((e) => e?.eventName === "UserOperationEvent");
   // Un échec de l'appel n'annule pas handleOps : il faut lire l'événement.
-  exiger(evenement?.eventName === "UserOperationEvent" && evenement.args.success, `opération ERC-4337${deploiement ? " (avec déploiement du compte)" : ""} réussie, payée par le paymaster`);
+  exiger(
+    evenement?.eventName === "UserOperationEvent" && evenement.args.success && recuOp.success && isAddressEqual(recuOp.paymaster, PAYMASTER),
+    `opération ERC-4337${deploiement ? " (avec déploiement du compte)" : ""} réussie, payée par le paymaster (reçu du bundler concordant)`,
+  );
+  const depenseRelais = recu.gasUsed * recu.effectiveGasPrice;
+  const remboursement = hexToBigInt(recuOp.actualGasCost);
+  exiger(
+    remboursement >= depenseRelais,
+    `le point d'entrée rembourse l'adresse de relais : ${remboursement} wei pour ${depenseRelais} wei dépensés (preVerificationGas ${op.preVerificationGas})`,
+  );
+  bilanRelais.push({ hash, depense: depenseRelais, remboursement });
+}
+
+/** Composante L1 d'Arbitrum, par NodeInterface (eth_call). */
+async function lireGazL1(vers: Address, donnees: Hex): Promise<bigint> {
+  const { data } = await client.call({
+    to: NODE_INTERFACE,
+    data: encodeFunctionData({ abi: ABI_NODE_INTERFACE, functionName: "gasEstimateL1Component", args: [vers, false, donnees] }),
+  });
+  return decodeFunctionResult({ abi: ABI_NODE_INTERFACE, functionName: "gasEstimateL1Component", data: data ?? "0x" })[0];
 }
 
 etape("CU2 — cession sponsorisée du vendeur vers l'acquéreur, signée par sa nouvelle passkey");
@@ -759,6 +855,28 @@ etape("Sponsoring : demandes refusées par le service, rien n'est signé (décis
   exiger(!dejaCede.ok && dejaCede.code === 422 && /échouerait/.test(dejaCede.erreur), "refusé : cession d'un jeton que le compte ne détient plus (simulation sur la chaîne)");
   const prixExcessif = await demande(REGISTRE, cessionRejouee, prixDeBase * 100n + 1n);
   exiger(!prixExcessif.ok && prixExcessif.code === 422 && /maxFeePerGas/.test(prixExcessif.erreur), "refusé : prix du gaz au-delà du plafond");
+  // Bundler de la passerelle : il ne soumet que pour notre paymaster, ou sans paymaster.
+  const autrePaymaster = operation({
+    compte: compteVendeur,
+    nonce,
+    codeInit: "0x",
+    cible: REGISTRE,
+    donnees: cessionRejouee,
+    gazVerification: GAZ.validation,
+    gazAppel: GAZ.transfert,
+    gazPreVerification: 150_000n,
+    prixMax: prixDeBase * 3n,
+  });
+  autrePaymaster.paymasterAndData = concat([entetePaymaster(deploiements.paymasterPrecedent ?? SAFE_L2_141, GAZ.paymaster, 0n), `0x${"00".repeat(77)}`]);
+  autrePaymaster.signature = `0x${"00".repeat(65)}`;
+  const refusBundler = await passerelle.envoyerOperation(autrePaymaster, ENTRY_POINT_V07);
+  exiger(!refusBundler.ok && refusBundler.code === -32504, "bundler de la passerelle : opération d'un autre paymaster refusée (-32504)");
+  const sansPaymaster = { ...autrePaymaster, paymasterAndData: "0x" as Hex };
+  const refusSimulation = await passerelle.envoyerOperation(sansPaymaster, ENTRY_POINT_V07);
+  exiger(
+    !refusSimulation.ok && refusSimulation.code === -32500 && /AA/.test(refusSimulation.message),
+    `bundler de la passerelle : opération sans paymaster ni fonds refusée en simulation de handleOps (${refusSimulation.ok ? "" : refusSimulation.message})`,
+  );
 }
 
 etape("CU3 — l'acquéreur déclare le vol, la consultation l'affiche");
@@ -805,6 +923,13 @@ const apresRevocation = await attendre(() => service.hmac(jetonApi, imei), (r) =
 exiger(apresRevocation.code === 403, "rôle retiré dans le registre : jeton d'API encore valide mais refusé (403)");
 await revoquerJetonApi(revendeur.address);
 exiger((await service.hmac(jetonApi, imei)).code === 401, "jeton d'API révoqué : 401");
+// La passerelle garde la clé lue une minute au plus : la révocation y prend effet dans la minute.
+const depotRevoque = await attendre(
+  () => ipfs.deposer(enveloppe, identiteRevendeur),
+  (r) => !r.ok && r.code === 403,
+  50,
+);
+exiger(!depotRevoque.ok && depotRevoque.code === 403, "passerelle : le revendeur révoqué ne dépose plus (clé effacée du registre, 403)");
 const cleApres = await attendre(
   () => client.readContract({ address: REGISTRE, abi: ABI_REGISTRE, functionName: "cleRevendeur", args: [revendeur.address] }),
   (c) => c === "0x",
@@ -840,6 +965,7 @@ vecteur = {
 }
 
 const depotApres = await client.readContract({ address: PAYMASTER, abi: ABI_PAYMASTER, functionName: "solde" });
+const soldeRelaisApres = await client.getBalance({ address: RELAIS });
 console.log(`\n${echec ? "Scénario ÉCHOUÉ" : "Scénario réussi"}. Dépense du paymaster : ${depotAvant - depotApres} wei.`);
 
 const sortie = new URL(`../resultats/bout-en-bout-${CHAINE}.json`, import.meta.url);
@@ -864,6 +990,9 @@ writeFileSync(
       reussi: echec === null,
       ...(echec ? { echec } : {}),
       depensePaymasterWei: (depotAvant - depotApres).toString(),
+      relais: RELAIS,
+      depenseRelaisWei: (soldeRelaisAvant - soldeRelaisApres).toString(),
+      handleOps: bilanRelais.map((b) => ({ transaction: b.hash, depenseRelaisWei: b.depense.toString(), remboursementWei: b.remboursement.toString() })),
       etapes,
       transactions,
     },

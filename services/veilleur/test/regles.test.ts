@@ -136,3 +136,31 @@ describe("journal du sponsoring (0021 § 3 et § 5)", () => {
     assert.deepEqual(cs.map((c) => [c.cle, c.niveau]), [["sponsoring-configuration", "critique"]]);
   });
 });
+
+describe("adresse de relais de la passerelle (0024 § 5)", () => {
+  const relais = "0x00000000000000000000000000000000000ae1a1" as const;
+  const cible = 2_000_000_000_000_000n;
+  const ref = { ...REF, relais, soldeCibleRelais: cible };
+  const avec = (soldeRelais: bigint) => lecture({ ref, etat: etat({ soldeRelais }) });
+
+  it("au-dessus de 50 % : rien ; sous 50 % : exploitation ; sous 25 % : réapprovisionner, à tous", () => {
+    assert.deepEqual(analyser(avec(cible / 2n), nouvelleVeille(T0)), []);
+    assert.deepEqual(analyser(avec(cible / 2n - 1n), nouvelleVeille(T0)).map((c) => [c.cle, c.pour.join("+")]), [["relais-alerte", "exploitation"]]);
+    const b = analyser(avec(cible / 4n - 1n), nouvelleVeille(T0));
+    assert.deepEqual(b.map((c) => [c.cle, c.pour.join("+")]), [["relais-reapprovisionner", "signataires+exploitation"]]);
+    assert.match(b[0]!.reflexe!, /alimenter-relais complement/);
+  });
+
+  it("sans adresse de relais dans la référence : rien", () => {
+    assert.deepEqual(analyser(lecture({ etat: etat({ soldeRelais: 0n }) }), nouvelleVeille(T0)), []);
+  });
+
+  it("virement de la Safe vers l'adresse de relais : prévu (info) ; vers une autre adresse, ou avec des données : critique", () => {
+    const virement = (to: string, data: `0x${string}`) =>
+      ev("SafeMultiSigTransaction", { to, value: 10n ** 15n, data, operation: 0, safeTxGas: 0n, baseGas: 0n, gasPrice: 0n, gasToken: REF.multisig, refundReceiver: REF.multisig, signatures: "0x", additionalInfo: "0x" });
+    const cs = analyser(lecture({ ref, etat: etat({ soldeRelais: cible }), evenements: [virement(relais, "0x"), virement(REF.registre, "0x"), virement(relais, "0x12345678")] }), nouvelleVeille(T0 - 3600));
+    assert.deepEqual(cs.map((c) => c.niveau), ["info", "critique", "critique"]);
+    assert.match(cs[0]!.objet, /alimenter l'adresse de relais/);
+    assert.ok(cs[0]!.details.some((d) => d.includes("adresse de relais")));
+  });
+});

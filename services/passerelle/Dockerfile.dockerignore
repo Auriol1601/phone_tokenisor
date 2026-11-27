@@ -1,0 +1,11 @@
+# Contexte = racine du dépôt : n'envoyer que ce que l'image copie.
+*
+!attestation/src/cid.ts
+!attestation/src/ipfs.ts
+!services/sponsoring/src
+!services/sponsoring/docker/initialiser-jeton.sh
+!services/passerelle/package.json
+!services/passerelle/package-lock.json
+!services/passerelle/tsconfig.json
+!services/passerelle/src
+!services/passerelle/test

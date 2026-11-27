@@ -10,42 +10,42 @@ graph LR
     subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
       style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
 
-      subgraph 27 ["Contrats du registre"]
-        style 27 fill:#ffffff,stroke:#2e6295,color:#2e6295
+      subgraph 28 ["Contrats du registre"]
+        style 28 fill:#ffffff,stroke:#2e6295,color:#2e6295
 
-        28["<div style='font-weight: bold'>Registre des jetons</div><div style='font-size: 70%; margin-top: 0px'>[Component: RegistreJetons, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>ERC-721 : émission par un<br />revendeur autorisé (HMAC de<br />l'IMEI, CID de<br />l'attestation), transferts,<br />statut (actif, volé, perdu),<br />recherche jetonParHmac, clés<br />publiques des revendeurs.</div>"]
-        style 28 fill:#85bbf0,stroke:#5d82a8,color:#000000
-        29["<div style='font-weight: bold'>Paymaster</div><div style='font-size: 70%; margin-top: 0px'>[Component: PaymasterRegistre (PaymasterSigner)]</div><div style='font-size: 80%; margin-top:10px'>Paie le gaz des seuls appels<br />au registre (P1) signés par<br />le service de sponsoring (P2)<br />; dépôt alimenté et retiré<br />par la Safe.</div>"]
+        29["<div style='font-weight: bold'>Registre des jetons</div><div style='font-size: 70%; margin-top: 0px'>[Component: RegistreJetons, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>ERC-721 : émission par un<br />revendeur autorisé (HMAC de<br />l'IMEI, CID de<br />l'attestation), transferts,<br />statut (actif, volé, perdu),<br />recherche jetonParHmac, clés<br />publiques des revendeurs.</div>"]
         style 29 fill:#85bbf0,stroke:#5d82a8,color:#000000
-        30["<div style='font-weight: bold'>Timelock</div><div style='font-size: 70%; margin-top: 0px'>[Component: TimelockController d'OpenZeppelin]</div><div style='font-size: 80%; margin-top:10px'>Seul à pouvoir mettre à jour<br />le registre, après 7 jours ;<br />proposeur et annulateur : la<br />Safe de l'éditeur ; gel<br />irréversible en phase 4<br />(0005).</div>"]
+        30["<div style='font-weight: bold'>Paymaster</div><div style='font-size: 70%; margin-top: 0px'>[Component: PaymasterRegistre (PaymasterSigner)]</div><div style='font-size: 80%; margin-top:10px'>Paie le gaz des seuls appels<br />au registre (P1) signés par<br />le service de sponsoring (P2)<br />; dépôt alimenté et retiré<br />par la Safe.</div>"]
         style 30 fill:#85bbf0,stroke:#5d82a8,color:#000000
+        31["<div style='font-weight: bold'>Timelock</div><div style='font-size: 70%; margin-top: 0px'>[Component: TimelockController d'OpenZeppelin]</div><div style='font-size: 80%; margin-top:10px'>Seul à pouvoir mettre à jour<br />le registre, après 7 jours ;<br />proposeur et annulateur : la<br />Safe de l'éditeur ; gel<br />irréversible en phase 4<br />(0005).</div>"]
+        style 31 fill:#85bbf0,stroke:#5d82a8,color:#000000
       end
 
       16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
       style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      20["<div style='font-weight: bold'>Service de consultation</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem, PKCS#11]</div><div style='font-size: 80%; margin-top:10px'>Calcule HMAC(pepper, IMEI)<br />dans le coffre, lit le<br />registre et ne renvoie que le<br />statut et la concordance d'un<br />jeton présenté ; délivre le<br />HMAC aux seuls revendeurs<br />authentifiés (jeton d'API et<br />rôle REVENDEUR).<br />Centralisation assumée (0001,<br />0013, 0014).</div>"]
-      style 20 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      22["<div style='font-weight: bold'>Service de sponsoring</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Décide du paiement du gaz par<br />le paymaster : règles,<br />plafonds, quotas, simulation,<br />puis signature par une clé en<br />coffre ; journal d'une ligne<br />par décision, avec le<br />userOpHash (0021).</div>"]
-      style 22 fill:#438dd5,stroke:#2e6295,color:#ffffff
-      25["<div style='font-weight: bold'>Veilleur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Lit la chaîne, le journal du<br />sponsoring et les avis ;<br />alerte sur les opérations du<br />timelock non annoncées, les<br />changements de signataires,<br />la dépense hors journal, le<br />dépôt bas. Aucune clé, aucun<br />pouvoir (0022).</div>"]
-      style 25 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      21["<div style='font-weight: bold'>Service de consultation</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem, PKCS#11]</div><div style='font-size: 80%; margin-top:10px'>Calcule HMAC(pepper, IMEI)<br />dans le coffre, lit le<br />registre et ne renvoie que le<br />statut et la concordance d'un<br />jeton présenté ; délivre le<br />HMAC aux seuls revendeurs<br />authentifiés (jeton d'API et<br />rôle REVENDEUR).<br />Centralisation assumée (0001,<br />0013, 0014).</div>"]
+      style 21 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      23["<div style='font-weight: bold'>Service de sponsoring</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Décide du paiement du gaz par<br />le paymaster : règles,<br />plafonds, quotas, simulation,<br />puis signature par une clé en<br />coffre ; journal d'une ligne<br />par décision, avec le<br />userOpHash (0021).</div>"]
+      style 23 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      26["<div style='font-weight: bold'>Veilleur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Lit la chaîne, le journal du<br />sponsoring et les avis ;<br />alerte sur les opérations du<br />timelock non annoncées, les<br />changements de signataires,<br />la dépense hors journal, le<br />dépôt bas et le solde bas de<br />l'adresse de relais. Aucune<br />clé, aucun pouvoir (0022).</div>"]
+      style 26 fill:#438dd5,stroke:#2e6295,color:#ffffff
     end
 
-    16-. "<div>Consulte le statut et la<br />concordance du jeton par<br />l'IMEI</div><div style='font-size: 70%'>[HTTPS]</div>" .->20
-    16-. "<div>Fait sponsoriser ses<br />opérations (cession, statut)</div><div style='font-size: 70%'>[HTTPS]</div>" .->22
+    26-. "<div>Lit CallScheduled, Cancelled,<br />CallExecuted</div><div style='font-size: 70%'></div>" .->31
+    26-. "<div>Lit le dépôt</div><div style='font-size: 70%'></div>" .->30
+    16-. "<div>Lit le jeton et la clé du<br />revendeur</div><div style='font-size: 70%'></div>" .->29
+    16-. "<div>Consulte le statut et la<br />concordance du jeton par<br />l'IMEI</div><div style='font-size: 70%'>[HTTPS]</div>" .->21
+    16-. "<div>Fait sponsoriser ses<br />opérations (cession, statut)</div><div style='font-size: 70%'>[HTTPS]</div>" .->23
     16-. "<div>Contrôle son compte Safe par<br />passkey ; vérifie une preuve<br />de possession (ERC-1271)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
     16-. "<div>Échange défi, preuve et<br />présentation entre vendeur et<br />acquéreur (QR code)</div><div style='font-size: 70%'></div>" .->16
-    25-. "<div>Lit la Safe de l'éditeur et<br />les dépenses au point<br />d'entrée</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
-    25-. "<div>Lit le journal (lecture<br />seule) et la santé</div><div style='font-size: 70%'></div>" .->22
-    10-. "<div>Le compte du propriétaire ou<br />du revendeur appelle</div><div style='font-size: 70%'></div>" .->28
-    10-. "<div>Le point d'entrée valide et<br />fait payer ; la Safe alimente<br />et retire le dépôt</div><div style='font-size: 70%'></div>" .->29
-    10-. "<div>La Safe de l'éditeur<br />programme et annule</div><div style='font-size: 70%'></div>" .->30
-    30-. "<div>Met à jour le code après le<br />délai</div><div style='font-size: 70%'></div>" .->28
-    29-. "<div>Vérifie que l'appel vise le<br />registre et réussirait</div><div style='font-size: 70%'></div>" .->28
-    22-. "<div>Signe l'autorisation de<br />paiement (hors chaîne)</div><div style='font-size: 70%'></div>" .->29
-    20-. "<div>Lit</div><div style='font-size: 70%'></div>" .->28
-    25-. "<div>Lit CallScheduled, Cancelled,<br />CallExecuted</div><div style='font-size: 70%'></div>" .->30
-    25-. "<div>Lit le dépôt</div><div style='font-size: 70%'></div>" .->29
-    16-. "<div>Lit le jeton et la clé du<br />revendeur</div><div style='font-size: 70%'></div>" .->28
+    26-. "<div>Lit la Safe de l'éditeur, les<br />dépenses au point d'entrée et<br />le solde de l'adresse de<br />relais</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    26-. "<div>Lit le journal (lecture<br />seule) et la santé</div><div style='font-size: 70%'></div>" .->23
+    10-. "<div>Le compte du propriétaire ou<br />du revendeur appelle</div><div style='font-size: 70%'></div>" .->29
+    10-. "<div>Le point d'entrée valide et<br />fait payer ; la Safe alimente<br />et retire le dépôt</div><div style='font-size: 70%'></div>" .->30
+    10-. "<div>La Safe de l'éditeur<br />programme et annule</div><div style='font-size: 70%'></div>" .->31
+    31-. "<div>Met à jour le code après le<br />délai</div><div style='font-size: 70%'></div>" .->29
+    30-. "<div>Vérifie que l'appel vise le<br />registre et réussirait</div><div style='font-size: 70%'></div>" .->29
+    23-. "<div>Signe l'autorisation de<br />paiement (hors chaîne)</div><div style='font-size: 70%'></div>" .->30
+    21-. "<div>Lit</div><div style='font-size: 70%'></div>" .->29
 
   end

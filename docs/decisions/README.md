@@ -43,6 +43,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0021](0021-cle-de-sponsoring-en-coffre.md) | Clé de sponsoring du paymaster en coffre : AWS KMS (`ECC_SECG_P256K1`) en production, SoftHSM2 (PKCS#11) en phase 1 ; service de sponsoring avec plafonds et quotas gradués ; dépôt de quatre semaines ; rotation par un nouveau paymaster, répétée sur Arbitrum Sepolia | Accepté |
 | [0022](0022-veilleur-et-alertes.md) | Surveillance et alertes de l'éditeur : veilleur minimal sans base ni clé (timelock et annonces, signataires, dépense du paymaster rapprochée du journal, dépôt), courriel et bilan quotidien, annonce contrôlée ; réapprovisionnement `alimenter-paymaster` | Accepté |
 | [0023](0023-modele-c4-et-mvp.md) | Modèle C4 de la phase 1 et conteneurs du MVP : passerelle de l'éditeur (dépôt IPFS, relais et bundler), gardien de récupération à part, relais de l'éditeur pour bundler, applications Flutter et Next.js, ordre de construction | Accepté |
+| [0024](0024-passerelle-de-l-editeur.md) | Passerelle de l'éditeur : dépôts signés ES256 par un revendeur inscrit, bundler JSON-RPC standard (notre paymaster ou aucun, simulation, `preVerificationGas` couvrant la composante L1), relais d'une liste fermée de transactions de récupération ; adresse de relais en coffre, sans rôle, alimentée par la Safe (`alimenter-relais`) et surveillée par le veilleur | Accepté |
 
 ## Questions ouvertes
 
@@ -61,7 +62,7 @@ Conditions de la [roadmap](../../constitutions/roadmap.md) :
 
 | Condition | État |
 |---|---|
-| Scénario de bout en bout sur le testnet | **Rempli** : 86 contrôles, dernier passage le 2026-11-25 (jeton n° 15), sponsoring par le coffre ([0021](0021-cle-de-sponsoring-en-coffre.md)), dépenses rapprochées du journal par le veilleur ([0022](0022-veilleur-et-alertes.md)) |
+| Scénario de bout en bout sur le testnet | **Rempli** : 103 contrôles, dernier passage le 2026-11-27 (jeton n° 17), par la passerelle de l'éditeur ([0024](0024-passerelle-de-l-editeur.md)) ; sponsoring par le coffre ([0021](0021-cle-de-sponsoring-en-coffre.md)), dépenses rapprochées du journal par le veilleur ([0022](0022-veilleur-et-alertes.md)) |
 | Coût réel mesuré | **Rempli** : [0005](0005-contrat-du-registre.md), [0007](0007-portefeuille-safe-pimlico.md) |
 | 0005 accepté avant tout déploiement sur Arbitrum One | **Rempli** le 2026-11-24 |
 | Formalités légales (art. 7 règle 7) | **En cours** : [0016](0016-donnees-personnelles-du-pilote.md) à valider par le juriste, puis dépôt et autorisation de l'ARTCI ([dossier-artci.md](../recherche/dossier-artci.md)) |
@@ -97,7 +98,7 @@ fictives jusqu'à l'autorisation de l'ARTCI (art. 7 règle 7).
 | Brique | État |
 |---|---|
 | Contrats (registre, paymaster, timelock), consultation, sponsoring, nœud IPFS, veilleur, outil de la Safe | **Construits** (Arbitrum Sepolia) |
-| 1. Passerelle de l'éditeur (dépôt IPFS, relais et bundler) | À construire |
+| 1. Passerelle de l'éditeur (dépôt IPFS, relais et bundler) | **Construite** ([0024](0024-passerelle-de-l-editeur.md)) : le scénario de bout en bout passe par elle |
 | 2. Application revendeur (Next.js) | À construire |
 | 3. Application propriétaire et acquéreur (Flutter) | À construire |
 | 4. Service de récupération (gardien de l'éditeur) | À construire |

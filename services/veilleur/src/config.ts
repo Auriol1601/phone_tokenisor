@@ -24,6 +24,9 @@ export interface Reference {
   delaiTimelock: number;
   /** Dépôt cible du paymaster, en wei (0021 § 4). */
   depotCible?: bigint;
+  /** Adresse de relais de la passerelle et son solde cible, en wei (0024 § 5). */
+  relais?: Address;
+  soldeCibleRelais?: bigint;
   /** Début de la gouvernance (horodatage Unix), point de départ par défaut de la lecture. */
   depuis?: number;
 }
@@ -51,6 +54,8 @@ export function lireReference(chemin: string): Reference {
     seuil: Number(d.seuil),
     delaiTimelock: Number(d.delaiTimelock),
     ...(d.depotCiblePaymaster !== undefined ? { depotCible: BigInt(String(d.depotCiblePaymaster)) } : {}),
+    ...(d.relais ? { relais: adresse(d.relais, "relais") } : {}),
+    ...(d.soldeCibleRelais !== undefined ? { soldeCibleRelais: BigInt(String(d.soldeCibleRelais)) } : {}),
     ...(d.horodatageGouvernance !== undefined ? { depuis: Number(d.horodatageGouvernance) } : {}),
   };
 }

@@ -69,8 +69,11 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
             }
 
             // --- Services de l'éditeur ---
-            passerelle = container "Passerelle de l'éditeur" "Seule porte d'entrée publique côté serveur : dépose et épingle les attestations chiffrées (le RPC IPFS n'est jamais exposé) ; relaie les opérations ERC-4337 (handleOps, bundler de l'éditeur) et les transactions de récupération. Ne voit que des données chiffrées ou publiques." "TypeScript, Node.js, viem (proposé, 0008, 0023)" {
-                tags "Service" "À construire"
+            passerelle = container "Passerelle de l'éditeur" "Seule porte d'entrée publique côté serveur, sans pouvoir sur les jetons : dépose et épingle les attestations chiffrées que signe un revendeur inscrit (le RPC IPFS n'est jamais exposé) ; bundler ERC-4337 standard (handleOps, notre paymaster ou aucun, simulation avant envoi) ; relais d'une liste fermée de transactions de récupération. Ne voit que des données chiffrées ou publiques (0024)." "TypeScript, Node.js, viem" {
+                tags "Service" "Construit"
+            }
+            coffreRelais = container "Coffre de la clé de relais" "Clé secp256k1 non exportable de l'adresse de relais, qui paie le gaz de soumission ; aucun rôle, distincte des clés de sponsoring, du pepper et des signataires (0024)." "SoftHSM2 (PKCS#11) en phase 1 ; AWS KMS en production" {
+                tags "Stockage" "Construit"
             }
             serviceRecuperation = container "Service de récupération (gardien de l'éditeur)" "Gardien n° 3 du compte : confirme une récupération après vérification hors chaîne du demandeur ; conserve scellée sa part de la graine de chiffrement et ne la remet qu'au compte récupéré. Seul, il ne peut rien (seuil 2 sur 3)." "TypeScript, Node.js (proposé, 0015, 0023)" {
                 tags "Service" "À construire"
@@ -96,7 +99,7 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
             noeudIpfs = container "Nœud IPFS de l'éditeur" "Épingle les attestations chiffrées (blocs bruts, CIDv1) ; ne voit aucune donnée en clair (0006)." "Kubo" {
                 tags "Stockage" "Construit"
             }
-            veilleur = container "Veilleur" "Lit la chaîne, le journal du sponsoring et les avis ; alerte sur les opérations du timelock non annoncées, les changements de signataires, la dépense hors journal, le dépôt bas. Aucune clé, aucun pouvoir (0022)." "TypeScript, Node.js, viem" {
+            veilleur = container "Veilleur" "Lit la chaîne, le journal du sponsoring et les avis ; alerte sur les opérations du timelock non annoncées, les changements de signataires, la dépense hors journal, le dépôt bas et le solde bas de l'adresse de relais. Aucune clé, aucun pouvoir (0022)." "TypeScript, Node.js, viem" {
                 tags "Service" "Construit"
             }
             outilSafe = container "Outil autonome de la Safe" "Prépare, vérifie (condensats recalculés, décodage, état de la chaîne), fait signer par portefeuille matériel et relaie les transactions de la Safe de l'éditeur, sans service de Safe ; examine les opérations du timelock (0020)." "Python 3, Foundry (cast) : contracts/script/operation_safe.py" {
@@ -145,7 +148,7 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
         systeme.appProprietaire -> systeme.appRevendeur "Communique l'adresse du compte et la clé publique de chiffrement (QR code)"
         systeme.appRevendeur -> systeme.serviceConsultation "Obtient HMAC(pepper, IMEI) avec son jeton d'API" "HTTPS"
         systeme.appRevendeur -> systeme.serviceSponsoring "Fait sponsoriser l'émission" "HTTPS"
-        systeme.appRevendeur -> systeme.passerelle "Dépose l'attestation chiffrée et soumet l'émission" "HTTPS"
+        systeme.appRevendeur -> systeme.passerelle "Dépose l'attestation chiffrée (dépôt signé ES256) et soumet l'émission" "HTTPS, JSON-RPC bundler"
 
         // Application propriétaire et acquéreur
         systeme.appProprietaire -> systeme.serviceConsultation "Consulte le statut et la concordance du jeton par l'IMEI" "HTTPS"
@@ -161,7 +164,9 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
         // Services
         systeme.passerelle -> systeme.noeudIpfs "Dépose et épingle" "API RPC Kubo"
         systeme.noeudIpfs -> ipfs "Publie ; le second fournisseur épingle aussi" "IPFS, Pinning Service API"
-        systeme.passerelle -> contratsTiers "Soumet les opérations (handleOps) et les transactions relayées" "JSON-RPC"
+        systeme.passerelle -> contratsTiers "Simule puis soumet les opérations (handleOps) et les transactions relayées" "JSON-RPC"
+        systeme.passerelle -> systeme.coffreRelais "Signe ses transactions" "PKCS#11 ou API KMS"
+        systeme.passerelle -> systeme.contrats "Lit la clé ES256 du revendeur et le paymaster" "JSON-RPC"
         systeme.serviceRecuperation -> systeme.coffreRecuperation "Signe sa confirmation"
         systeme.serviceRecuperation -> systeme.passerelle "Fait relayer sa confirmation" "HTTPS"
         systeme.serviceConsultation -> systeme.coffrePepper "Calcule le HMAC de l'IMEI" "PKCS#11"
@@ -169,13 +174,13 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
         systeme.serviceSponsoring -> systeme.coffreSponsoring "Signe le condensat EIP-712" "PKCS#11 ou API KMS"
         systeme.serviceSponsoring -> systeme.contrats "Lit le paymaster ; simule l'appel au registre depuis le compte" "JSON-RPC"
         systeme.veilleur -> systeme.contrats "Lit événements et état : timelock, registre, paymaster" "JSON-RPC"
-        systeme.veilleur -> contratsTiers "Lit la Safe de l'éditeur et les dépenses au point d'entrée" "JSON-RPC"
+        systeme.veilleur -> contratsTiers "Lit la Safe de l'éditeur, les dépenses au point d'entrée et le solde de l'adresse de relais" "JSON-RPC"
         systeme.veilleur -> systeme.serviceSponsoring "Lit le journal (lecture seule) et la santé"
         systeme.veilleur -> depotPublic "Cherche l'identifiant de l'opération dans les avis"
         systeme.veilleur -> courriel "Envoie alertes et bilan quotidien" "SMTP, TLS"
         courriel -> signataires "Remet les alertes de gouvernance et le bilan"
         courriel -> exploitant "Remet toutes les alertes et le bilan"
-        systeme.outilSafe -> contratsTiers "Fait exécuter les transactions de la Safe de l'éditeur" "JSON-RPC"
+        systeme.outilSafe -> contratsTiers "Fait exécuter les transactions de la Safe de l'éditeur ; alimente le dépôt du paymaster et l'adresse de relais" "JSON-RPC"
         safeWallet -> contratsTiers "Fait exécuter les transactions de la Safe de l'éditeur"
 
         // Sur la chaîne
@@ -217,7 +222,7 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
 
         container systeme "Gouvernance_Exploitation" "Gouvernance et surveillance de l'éditeur (0020, 0021, 0022)." {
             include signataires exploitant
-            include systeme.outilSafe systeme.veilleur systeme.serviceSponsoring systeme.coffreSponsoring systeme.serviceConsultation systeme.contrats
+            include systeme.outilSafe systeme.veilleur systeme.serviceSponsoring systeme.coffreSponsoring systeme.serviceConsultation systeme.passerelle systeme.coffreRelais systeme.contrats
             include safeWallet courriel depotPublic contratsTiers
             autoLayout lr
         }
@@ -233,7 +238,7 @@ workspace "Système de tokénisation de téléphone reconditionné" "Modèle C4 
             revendeur -> systeme.appRevendeur "Saisit la facture FNE et le téléphone (IMEI, série, modèle)"
             systeme.appRevendeur -> systeme.serviceConsultation "Demande HMAC(pepper, IMEI) avec son jeton d'API"
             systeme.serviceConsultation -> systeme.coffrePepper "Calcule le HMAC dans le coffre"
-            systeme.appRevendeur -> systeme.passerelle "Signe l'attestation (SD-JWT, ES256), la chiffre (AES-256-GCM, HPKE) et la dépose"
+            systeme.appRevendeur -> systeme.passerelle "Signe l'attestation (SD-JWT, ES256), la chiffre (AES-256-GCM, HPKE) et la dépose, dépôt signé par sa clé ES256 inscrite"
             systeme.passerelle -> systeme.noeudIpfs "Dépose et épingle ; obtient le CID"
             systeme.appRevendeur -> systeme.serviceSponsoring "Fait sponsoriser emettre(compte, HMAC, CID)"
             systeme.appRevendeur -> systeme.passerelle "Soumet l'opération signée"

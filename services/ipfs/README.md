@@ -22,5 +22,8 @@ curl -X POST http://127.0.0.1:5001/api/v0/version
 - Une attestation tient dans un **bloc brut** (CIDv1 `raw`, SHA-256) : un lecteur contrôle les
   octets reçus contre le CID, sans faire confiance à la passerelle
   ([attestation/src/cid.ts](../../attestation/src/cid.ts)).
-- En production, l'API RPC reste derrière l'API de l'éditeur (décision 0008) et un second
-  fournisseur indépendant épingle aussi, par l'API standard *IPFS Pinning Service*.
+- L'API RPC reste derrière la **passerelle de l'éditeur** ([services/passerelle](../passerelle/README.md),
+  décision 0024), qui joint le nœud par le réseau Docker `ipfs_default` : dépôts signés par
+  un revendeur inscrit, lecture des seuls blocs épinglés. Au pilote, un second fournisseur
+  indépendant épingle aussi, par l'API standard *IPFS Pinning Service* (configuré dans la
+  passerelle).
