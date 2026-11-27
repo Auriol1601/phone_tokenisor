@@ -1,0 +1,38 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
+      style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
+      style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      17["<div style='font-weight: bold'>Passerelle de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem (proposé, 0008, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Seule porte d'entrée publique<br />côté serveur : dépose et<br />épingle les attestations<br />chiffrées (le RPC IPFS n'est<br />jamais exposé) ; relaie les<br />opérations ERC-4337<br />(handleOps, bundler de<br />l'éditeur) et les<br />transactions de récupération.<br />Ne voit que des données<br />chiffrées ou publiques.</div>"]
+      style 17 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      20["<div style='font-weight: bold'>Service de consultation</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem, PKCS#11]</div><div style='font-size: 80%; margin-top:10px'>Calcule HMAC(pepper, IMEI)<br />dans le coffre, lit le<br />registre et ne renvoie que le<br />statut et la concordance d'un<br />jeton présenté ; délivre le<br />HMAC aux seuls revendeurs<br />authentifiés (jeton d'API et<br />rôle REVENDEUR).<br />Centralisation assumée (0001,<br />0013, 0014).</div>"]
+      style 20 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      22["<div style='font-weight: bold'>Service de sponsoring</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Décide du paiement du gaz par<br />le paymaster : règles,<br />plafonds, quotas, simulation,<br />puis signature par une clé en<br />coffre ; journal d'une ligne<br />par décision, avec le<br />userOpHash (0021).</div>"]
+      style 22 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      27["<div style='font-weight: bold'>Contrats du registre</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity, OpenZeppelin, ERC-721, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>Code du projet déployé sur la<br />blockchain (version candidate<br />à l'audit :<br />registre-audit-rc1).</div>"]
+      style 27 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
+    style 2 fill:#08427b,stroke:#052e56,color:#ffffff
+    3["<div style='font-weight: bold'>Acquéreur d'occasion</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Vérifie le statut d'un<br />téléphone par son IMEI et la<br />possession du vendeur avant<br />l'achat, puis reçoit le<br />jeton.</div>"]
+    style 3 fill:#08427b,stroke:#052e56,color:#ffffff
+    10["<div style='font-weight: bold'>Contrats tiers audités</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Déployés une fois pour<br />toutes, mêmes adresses sur<br />toutes les chaînes : Safe<br />v1.4.1 (comptes des<br />utilisateurs et Safe 2 sur 3<br />de l'éditeur), module Safe<br />4337, signataire WebAuthn<br />Safe, point d'entrée ERC-4337<br />v0.7, module de récupération<br />Candide (0007, 0015).</div>"]
+    style 10 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    3-. "<div>1. Saisit l'IMEI et le numéro<br />du jeton présenté</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>2. Demande le statut et la<br />concordance</div><div style='font-size: 70%'>[HTTPS]</div>" .->20
+    20-. "<div>3. Lit jetonParHmac et le<br />statut</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->27
+    2-. "<div>4. Prouve sa possession (CU1)</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>5. Fait sponsoriser le<br />transfert vers le compte de<br />l'acquéreur</div><div style='font-size: 70%'>[HTTPS]</div>" .->22
+    16-. "<div>6. Soumet l'opération signée<br />par passkey</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
+    17-. "<div>7. handleOps</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    10-. "<div>8. Transfert enregistré :<br />l'acquéreur hérite de<br />l'historique</div><div style='font-size: 70%'></div>" .->27
+
+  end

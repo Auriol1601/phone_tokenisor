@@ -1,0 +1,47 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
+      style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      15["<div style='font-weight: bold'>Application revendeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Web, Next.js (proposé, 0008) ; bibliothèque attestation/]</div><div style='font-size: 80%; margin-top:10px'>Au comptoir : saisit la<br />facture et le téléphone,<br />obtient le HMAC de l'IMEI,<br />établit l'attestation SD-JWT<br />signée (ES256), la chiffre<br />pour le propriétaire et le<br />revendeur, la dépose et émet<br />le jeton.</div>"]
+      style 15 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
+      style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      17["<div style='font-weight: bold'>Passerelle de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem (proposé, 0008, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Seule porte d'entrée publique<br />côté serveur : dépose et<br />épingle les attestations<br />chiffrées (le RPC IPFS n'est<br />jamais exposé) ; relaie les<br />opérations ERC-4337<br />(handleOps, bundler de<br />l'éditeur) et les<br />transactions de récupération.<br />Ne voit que des données<br />chiffrées ou publiques.</div>"]
+      style 17 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      20["<div style='font-weight: bold'>Service de consultation</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem, PKCS#11]</div><div style='font-size: 80%; margin-top:10px'>Calcule HMAC(pepper, IMEI)<br />dans le coffre, lit le<br />registre et ne renvoie que le<br />statut et la concordance d'un<br />jeton présenté ; délivre le<br />HMAC aux seuls revendeurs<br />authentifiés (jeton d'API et<br />rôle REVENDEUR).<br />Centralisation assumée (0001,<br />0013, 0014).</div>"]
+      style 20 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      21[("<div style='font-weight: bold'>Coffre du pepper</div><div style='font-size: 70%; margin-top: 0px'>[Container: PKCS#11 : SoftHSM2 en phase 1 ; production à choisir (0013)]</div><div style='font-size: 80%; margin-top:10px'>Pepper du HMAC de l'IMEI, non<br />exportable ; ne permet aucun<br />déchiffrement.</div>")]
+      style 21 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      22["<div style='font-weight: bold'>Service de sponsoring</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Décide du paiement du gaz par<br />le paymaster : règles,<br />plafonds, quotas, simulation,<br />puis signature par une clé en<br />coffre ; journal d'une ligne<br />par décision, avec le<br />userOpHash (0021).</div>"]
+      style 22 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      24[("<div style='font-weight: bold'>Nœud IPFS de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Kubo]</div><div style='font-size: 80%; margin-top:10px'>Épingle les attestations<br />chiffrées (blocs bruts,<br />CIDv1) ; ne voit aucune<br />donnée en clair (0006).</div>")]
+      style 24 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      27["<div style='font-weight: bold'>Contrats du registre</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity, OpenZeppelin, ERC-721, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>Code du projet déployé sur la<br />blockchain (version candidate<br />à l'audit :<br />registre-audit-rc1).</div>"]
+      style 27 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    1["<div style='font-weight: bold'>Revendeur de téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Relie la facture de vente<br />(FNE) au téléphone, signe<br />l'attestation d'origine et<br />émet le jeton à chaque vente.</div>"]
+    style 1 fill:#08427b,stroke:#d9822b,color:#ffffff
+    2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
+    style 2 fill:#08427b,stroke:#052e56,color:#ffffff
+    10["<div style='font-weight: bold'>Contrats tiers audités</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Déployés une fois pour<br />toutes, mêmes adresses sur<br />toutes les chaînes : Safe<br />v1.4.1 (comptes des<br />utilisateurs et Safe 2 sur 3<br />de l'éditeur), module Safe<br />4337, signataire WebAuthn<br />Safe, point d'entrée ERC-4337<br />v0.7, module de récupération<br />Candide (0007, 0015).</div>"]
+    style 10 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    2-. "<div>1. Ouvre son compte et<br />affiche son QR code</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>2. Adresse du compte et clé<br />publique de chiffrement</div><div style='font-size: 70%'></div>" .->15
+    1-. "<div>3. Saisit la facture FNE et<br />le téléphone (IMEI, série,<br />modèle)</div><div style='font-size: 70%'></div>" .->15
+    15-. "<div>4. Demande HMAC(pepper, IMEI)<br />avec son jeton d'API</div><div style='font-size: 70%'>[HTTPS]</div>" .->20
+    20-. "<div>5. Calcule le HMAC dans le<br />coffre</div><div style='font-size: 70%'>[PKCS#11]</div>" .->21
+    15-. "<div>6. Signe l'attestation<br />(SD-JWT, ES256), la chiffre<br />(AES-256-GCM, HPKE) et la<br />dépose</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
+    17-. "<div>7. Dépose et épingle ;<br />obtient le CID</div><div style='font-size: 70%'>[API RPC Kubo]</div>" .->24
+    15-. "<div>8. Fait sponsoriser<br />emettre(compte, HMAC, CID)</div><div style='font-size: 70%'>[HTTPS]</div>" .->22
+    15-. "<div>9. Soumet l'opération signée</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
+    17-. "<div>10. handleOps au point<br />d'entrée</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    10-. "<div>11. Le paymaster paie ; le<br />registre émet le jeton vers<br />le compte du propriétaire</div><div style='font-size: 70%'></div>" .->27
+
+  end

@@ -1,0 +1,31 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["System Context View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Revendeur de téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Relie la facture de vente<br />(FNE) au téléphone, signe<br />l'attestation d'origine et<br />émet le jeton à chaque vente.</div>"]
+    style 1 fill:#08427b,stroke:#d9822b,color:#ffffff
+    14["<div style='font-weight: bold'>Système de tokénisation de téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Émet les jetons, gère les<br />attestations et le registre<br />de statut des appareils.</div>"]
+    style 14 fill:#1168bd,stroke:#0b4884,color:#ffffff
+    2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
+    style 2 fill:#08427b,stroke:#052e56,color:#ffffff
+    3["<div style='font-weight: bold'>Acquéreur d'occasion</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Vérifie le statut d'un<br />téléphone par son IMEI et la<br />possession du vendeur avant<br />l'achat, puis reçoit le<br />jeton.</div>"]
+    style 3 fill:#08427b,stroke:#052e56,color:#ffffff
+    4["<div style='font-weight: bold'>Forces de l'ordre / PLCC</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Reçoivent les éléments de<br />traçage d'un appareil déclaré<br />volé.</div>"]
+    style 4 fill:#08427b,stroke:#d9822b,color:#ffffff
+    8["<div style='font-weight: bold'>IPFS</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Réseau de stockage adressé<br />par le contenu (CID) ; un<br />second fournisseur<br />d'épinglage indépendant<br />conserve aussi les<br />attestations chiffrées.</div>"]
+    style 8 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    9["<div style='font-weight: bold'>Arbitrum One (L2 Ethereum)</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Blockchain publique :<br />unicité, propriété,<br />transferts et statut des<br />jetons. Arbitrum Sepolia en<br />phase 1.</div>"]
+    style 9 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    1-. "<div>Relie la facture au<br />téléphone, signe<br />l'attestation d'origine et<br />émet le jeton</div><div style='font-size: 70%'></div>" .->14
+    2-. "<div>Détient le jeton, prouve sa<br />légitimité, cède le<br />téléphone, déclare un vol</div><div style='font-size: 70%'></div>" .->14
+    3-. "<div>Consulte le statut par<br />l'IMEI, vérifie la possession<br />et reçoit le jeton</div><div style='font-size: 70%'></div>" .->14
+    14-. "<div>Fournit, à l'initiative du<br />propriétaire, les éléments de<br />traçage d'un appareil volé<br />(divulgation sélective)</div><div style='font-size: 70%'></div>" .->4
+    14-. "<div>Stocke les attestations<br />chiffrées</div><div style='font-size: 70%'></div>" .->8
+    14-. "<div>Émet, transfère les jetons et<br />en tient le statut</div><div style='font-size: 70%'></div>" .->9
+    4-. "<div>Identifie le revendeur<br />émetteur désigné par le<br />jeton, si l'enquête se fait<br />sans le propriétaire</div><div style='font-size: 70%'></div>" .->9
+    4-. "<div>Requiert les informations de<br />l'attestation par la voie<br />judiciaire normale, sans le<br />propriétaire</div><div style='font-size: 70%'></div>" .->1
+
+  end

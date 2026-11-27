@@ -1,0 +1,32 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
+      style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
+      style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      27["<div style='font-weight: bold'>Contrats du registre</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity, OpenZeppelin, ERC-721, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>Code du projet déployé sur la<br />blockchain (version candidate<br />à l'audit :<br />registre-audit-rc1).</div>"]
+      style 27 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
+    style 2 fill:#08427b,stroke:#052e56,color:#ffffff
+    3["<div style='font-weight: bold'>Acquéreur d'occasion</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Vérifie le statut d'un<br />téléphone par son IMEI et la<br />possession du vendeur avant<br />l'achat, puis reçoit le<br />jeton.</div>"]
+    style 3 fill:#08427b,stroke:#052e56,color:#ffffff
+    8["<div style='font-weight: bold'>IPFS</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Réseau de stockage adressé<br />par le contenu (CID) ; un<br />second fournisseur<br />d'épinglage indépendant<br />conserve aussi les<br />attestations chiffrées.</div>"]
+    style 8 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    10["<div style='font-weight: bold'>Contrats tiers audités</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Déployés une fois pour<br />toutes, mêmes adresses sur<br />toutes les chaînes : Safe<br />v1.4.1 (comptes des<br />utilisateurs et Safe 2 sur 3<br />de l'éditeur), module Safe<br />4337, signataire WebAuthn<br />Safe, point d'entrée ERC-4337<br />v0.7, module de récupération<br />Candide (0007, 0015).</div>"]
+    style 10 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    3-. "<div>1. Présente un défi EIP-712<br />aléatoire (QR code)</div><div style='font-size: 70%'></div>" .->16
+    2-. "<div>2. Accepte, signe avec sa<br />passkey et choisit les champs<br />à révéler</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>3. Lit l'attestation chiffrée<br />par son CID et la déchiffre<br />localement</div><div style='font-size: 70%'>[HTTPS]</div>" .->8
+    16-. "<div>4. Remet la preuve et la<br />présentation sélective liée à<br />la preuve</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>5. (Acquéreur) Vérifie la<br />signature du compte<br />(ERC-1271)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    16-. "<div>6. (Acquéreur) Vérifie que le<br />compte détient le jeton et la<br />clé du revendeur</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->27
+
+  end

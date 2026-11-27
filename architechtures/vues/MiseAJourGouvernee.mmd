@@ -1,0 +1,35 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
+      style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      25["<div style='font-weight: bold'>Veilleur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem]</div><div style='font-size: 80%; margin-top:10px'>Lit la chaîne, le journal du<br />sponsoring et les avis ;<br />alerte sur les opérations du<br />timelock non annoncées, les<br />changements de signataires,<br />la dépense hors journal, le<br />dépôt bas. Aucune clé, aucun<br />pouvoir (0022).</div>"]
+      style 25 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      26["<div style='font-weight: bold'>Outil autonome de la Safe</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python 3, Foundry (cast) : contracts/script/operation_safe.py]</div><div style='font-size: 80%; margin-top:10px'>Prépare, vérifie (condensats<br />recalculés, décodage, état de<br />la chaîne), fait signer par<br />portefeuille matériel et<br />relaie les transactions de la<br />Safe de l'éditeur, sans<br />service de Safe ; examine les<br />opérations du timelock<br />(0020).</div>"]
+      style 26 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      27["<div style='font-weight: bold'>Contrats du registre</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity, OpenZeppelin, ERC-721, proxy UUPS]</div><div style='font-size: 80%; margin-top:10px'>Code du projet déployé sur la<br />blockchain (version candidate<br />à l'audit :<br />registre-audit-rc1).</div>"]
+      style 27 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    6["<div style='font-weight: bold'>Signataires de la Safe de l'éditeur (S1, S2, S3)</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Personnes de l'éditeur, qui<br />opère le système de<br />tokénisation. Gouvernent le<br />registre sous timelock, la<br />liste blanche des revendeurs<br />et le paymaster ; publient<br />les avis (0020).</div>"]
+    style 6 fill:#3b6a99,stroke:#294a6b,color:#ffffff
+    10["<div style='font-weight: bold'>Contrats tiers audités</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Déployés une fois pour<br />toutes, mêmes adresses sur<br />toutes les chaînes : Safe<br />v1.4.1 (comptes des<br />utilisateurs et Safe 2 sur 3<br />de l'éditeur), module Safe<br />4337, signataire WebAuthn<br />Safe, point d'entrée ERC-4337<br />v0.7, module de récupération<br />Candide (0007, 0015).</div>"]
+    style 10 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    12["<div style='font-weight: bold'>Fournisseur de courriel (SMTP)</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Remplaçable ; à choisir avec<br />l'hébergement (0016, 0022).</div>"]
+    style 12 fill:#999999,stroke:#6b6b6b,color:#ffffff
+    13["<div style='font-weight: bold'>Dépôt public et site de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Code source (Apache-2.0),<br />avis publics des opérations<br />de gouvernance<br />(docs/annonces), références<br />des déploiements.</div>"]
+    style 13 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    6-. "<div>1. Préparent et vérifient la<br />programmation ; deux<br />signatures</div><div style='font-size: 70%'></div>" .->26
+    26-. "<div>2. La Safe de l'éditeur<br />programme l'opération</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    10-. "<div>3. Le timelock enregistre<br />(CallScheduled)</div><div style='font-size: 70%'></div>" .->27
+    25-. "<div>4. Détecte la programmation</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->27
+    25-. "<div>5. Cherche l'avis sous 24 h</div><div style='font-size: 70%'></div>" .->13
+    6-. "<div>6. Publient l'avis</div><div style='font-size: 70%'></div>" .->13
+    25-. "<div>7. Alerte si l'avis manque :<br />l'opération est annulée</div><div style='font-size: 70%'>[SMTP, TLS]</div>" .->12
+
+  end

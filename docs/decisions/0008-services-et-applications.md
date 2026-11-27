@@ -1,7 +1,7 @@
 # 0008 — Services et applications
 
 - **Statut** : Proposé
-- **Date** : 2026-11-09
+- **Date** : 2026-11-09 ; révisé le 2026-11-27 par [0023](0023-modele-c4-et-mvp.md)
 - **Constitution** : aucun article modifié
 
 ## Contexte
@@ -14,10 +14,20 @@ maîtrisés par l'équipe.
 
 | Conteneur | Technologie | Raison |
 |---|---|---|
-| API backend et indexeur | **TypeScript sur Node.js**, **viem** | Même bibliothèque que le portefeuille (permissionless.js) |
-| Base d'index | **PostgreSQL** | Voir ci-dessous |
+| Passerelle de l'éditeur (dépôt IPFS, relais et bundler) et services | **TypeScript sur Node.js**, **viem** | Même pile que les services construits en phase 1 (consultation, sponsoring, veilleur) |
+| ~~Base d'index~~ | ~~PostgreSQL~~ | Retirée du MVP (0013, 0023) : le registre donne `jetonParHmac` ; à réintroduire si la latence gêne |
 | Application propriétaire | **Flutter** (Android, iOS) | Une seule base de code ; accès à l'enclave sécurisée, à la caméra (QR codes) et à la biométrie |
 | Application revendeur | **Web, Next.js** | Utilisée au comptoir sur ordinateur ou tablette ; chiffrement dans le navigateur |
+
+**Révision du 2026-11-27** ([0023](0023-modele-c4-et-mvp.md)) :
+- l'API devient la **passerelle de l'éditeur** : dépôt des attestations chiffrées, relais
+  et bundler. Les règles de sponsoring sont dans le service de sponsoring (0021) ;
+- le **gardien de récupération** est un service à part (0015) ;
+- les applications **Flutter** et **Next.js** sont confirmées par l'utilisateur pour le
+  MVP. L'acceptation attend l'inventaire des bibliothèques cryptographiques auditées en
+  Dart.
+
+Les deux paragraphes qui suivent sont ceux du 2026-11-09.
 
 **Rôle de l'API** : dépôt et lecture des attestations chiffrées sur IPFS, indexation des
 événements du contrat, règles de sponsoring du paymaster. Elle ne manipule que des données

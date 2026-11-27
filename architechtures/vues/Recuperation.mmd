@@ -1,0 +1,39 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 14 ["Système de tokénisation de téléphone reconditionné"]
+      style 14 fill:#ffffff,stroke:#0b4884,color:#0b4884
+
+      16["<div style='font-weight: bold'>Application propriétaire et acquéreur</div><div style='font-size: 70%; margin-top: 0px'>[Container: Flutter (proposé, 0008), Android et iOS]</div><div style='font-size: 80%; margin-top:10px'>Compte Safe protégé par<br />passkey (ERC-4337) et clé de<br />chiffrement ; reçoit le<br />jeton, prouve la possession<br />(défi EIP-712), divulgue<br />sélectivement, cède, déclare<br />un vol, gère ses gardiens et<br />sa récupération. Côté<br />acquéreur : consulte l'IMEI<br />et vérifie la preuve<br />(ERC-1271).</div>"]
+      style 16 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      17["<div style='font-weight: bold'>Passerelle de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js, viem (proposé, 0008, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Seule porte d'entrée publique<br />côté serveur : dépose et<br />épingle les attestations<br />chiffrées (le RPC IPFS n'est<br />jamais exposé) ; relaie les<br />opérations ERC-4337<br />(handleOps, bundler de<br />l'éditeur) et les<br />transactions de récupération.<br />Ne voit que des données<br />chiffrées ou publiques.</div>"]
+      style 17 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      18["<div style='font-weight: bold'>Service de récupération (gardien de l'éditeur)</div><div style='font-size: 70%; margin-top: 0px'>[Container: TypeScript, Node.js (proposé, 0015, 0023)]</div><div style='font-size: 80%; margin-top:10px'>Gardien n° 3 du compte :<br />confirme une récupération<br />après vérification hors<br />chaîne du demandeur ;<br />conserve scellée sa part de<br />la graine de chiffrement et<br />ne la remet qu'au compte<br />récupéré. Seul, il ne peut<br />rien (seuil 2 sur 3).</div>"]
+      style 18 fill:#438dd5,stroke:#2e6295,color:#ffffff
+      19[("<div style='font-weight: bold'>Coffre du gardien</div><div style='font-size: 70%; margin-top: 0px'>[Container: KMS ou HSM]</div><div style='font-size: 80%; margin-top:10px'>Clé ECDSA non exportable du<br />gardien de l'éditeur,<br />distincte des clés de<br />sponsoring et du pepper<br />(0015).</div>")]
+      style 19 fill:#438dd5,stroke:#2e6295,color:#ffffff
+    end
+
+    2["<div style='font-weight: bold'>Propriétaire du téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Détient le jeton dans son<br />compte protégé par passkey et<br />la clé de ses données ;<br />prouve sa légitimité, cède le<br />téléphone, déclare un vol.</div>"]
+    style 2 fill:#08427b,stroke:#052e56,color:#ffffff
+    5["<div style='font-weight: bold'>Proche gardien</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Utilisateur de l'application<br />désigné par le propriétaire ;<br />confirme une récupération du<br />compte et remet sa part de la<br />clé de chiffrement (0015).</div>"]
+    style 5 fill:#3b6a99,stroke:#294a6b,color:#ffffff
+    7["<div style='font-weight: bold'>Exploitant des services de l'éditeur</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Personne de l'éditeur :<br />administre les jetons d'API<br />des revendeurs, les blocages<br />du sponsoring et les services<br />; reçoit les alertes (0021,<br />0022).</div>"]
+    style 7 fill:#3b6a99,stroke:#294a6b,color:#ffffff
+    10["<div style='font-weight: bold'>Contrats tiers audités</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Déployés une fois pour<br />toutes, mêmes adresses sur<br />toutes les chaînes : Safe<br />v1.4.1 (comptes des<br />utilisateurs et Safe 2 sur 3<br />de l'éditeur), module Safe<br />4337, signataire WebAuthn<br />Safe, point d'entrée ERC-4337<br />v0.7, module de récupération<br />Candide (0007, 0015).</div>"]
+    style 10 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    2-. "<div>1. Sur un nouveau téléphone,<br />crée une passkey et demande<br />la récupération</div><div style='font-size: 70%'></div>" .->16
+    5-. "<div>2. Le proche confirme</div><div style='font-size: 70%'></div>" .->16
+    16-. "<div>3. Demande la confirmation du<br />gardien de l'éditeur</div><div style='font-size: 70%'>[HTTPS]</div>" .->18
+    7-. "<div>4. Vérifie hors chaîne<br />l'identité du demandeur</div><div style='font-size: 70%'></div>" .->18
+    18-. "<div>5. Signe la confirmation</div><div style='font-size: 70%'></div>" .->19
+    18-. "<div>6. Fait relayer les<br />confirmations</div><div style='font-size: 70%'>[HTTPS]</div>" .->17
+    17-. "<div>7. Lance le délai de garde<br />(Candide), puis finalise : la<br />nouvelle passkey devient<br />propriétaire</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->10
+    16-. "<div>8. Récupère la part scellée<br />du service</div><div style='font-size: 70%'>[HTTPS]</div>" .->18
+    5-. "<div>9. Le proche remet sa part :<br />la clé de chiffrement est<br />reconstituée</div><div style='font-size: 70%'></div>" .->16
+
+  end

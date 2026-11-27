@@ -1,0 +1,17 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Dynamic View: Système de tokénisation de téléphone reconditionné"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Revendeur de téléphone reconditionné</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Relie la facture de vente<br />(FNE) au téléphone, signe<br />l'attestation d'origine et<br />émet le jeton à chaque vente.</div>"]
+    style 1 fill:#08427b,stroke:#d9822b,color:#ffffff
+    4["<div style='font-weight: bold'>Forces de l'ordre / PLCC</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Reçoivent les éléments de<br />traçage d'un appareil déclaré<br />volé.</div>"]
+    style 4 fill:#08427b,stroke:#d9822b,color:#ffffff
+    9["<div style='font-weight: bold'>Arbitrum One (L2 Ethereum)</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Blockchain publique :<br />unicité, propriété,<br />transferts et statut des<br />jetons. Arbitrum Sepolia en<br />phase 1.</div>"]
+    style 9 fill:#999999,stroke:#6b6b6b,color:#ffffff
+
+    4-. "<div>1. Identifie le revendeur<br />émetteur désigné par le jeton</div><div style='font-size: 70%'></div>" .->9
+    4-. "<div>2. Requiert les informations<br />par la voie judiciaire<br />normale</div><div style='font-size: 70%'></div>" .->1
+
+  end

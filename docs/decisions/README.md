@@ -27,7 +27,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0005](0005-contrat-du-registre.md) | Contrat du registre et évolutivité : proxy UUPS, timelock de 7 jours piloté par une Safe 2 sur 3 de l'éditeur, gel irréversible en phase 4 ; audit externe avant Arbitrum One | Accepté |
 | [0006](0006-attestation.md) | Attestation : SD-JWT signé par le revendeur, chiffrement AES-256-GCM + HPKE, IPFS, divulgation liée à la preuve de possession | Accepté |
 | [0007](0007-portefeuille-safe-pimlico.md) | Portefeuille : compte Safe protégé par passkey, paymaster propre, tout bundler ERC-4337 | Accepté |
-| [0008](0008-services-et-applications.md) | Services et applications : TypeScript, PostgreSQL, Flutter, Next.js | Proposé |
+| [0008](0008-services-et-applications.md) | Services et applications : TypeScript (passerelle et services), Flutter (propriétaire), Next.js (revendeur) ; base d'index retirée du MVP (révision 0023) | Proposé |
 | [0009](0009-rattachement-fne.md) | Le jeton se rattache à la FNE, il ne remplace pas la facture | Accepté |
 | [0010](0010-regles-du-pilote.md) | Règles du pilote : liste blanche des revendeurs, déclaration de vol | Proposé |
 | [0011](0011-une-conversation-un-sujet.md) | Méthode de travail : une conversation, un sujet, une passation | Accepté |
@@ -42,6 +42,7 @@ Un dossier accepté ne se modifie plus sur le fond : on le remplace par un nouve
 | [0020](0020-signature-safe-editeur.md) | Signature de la Safe de l'éditeur : S1 et S2 internes sur deux sites, S3 extérieur, sans noms dans le dépôt ; portefeuilles Ledger et Trezor ; Safe{Wallet} au quotidien, outil autonome (`cast`) pour le contrôle indépendant et en secours ; annonce sous 24 h ; urgence en 24 h | Accepté |
 | [0021](0021-cle-de-sponsoring-en-coffre.md) | Clé de sponsoring du paymaster en coffre : AWS KMS (`ECC_SECG_P256K1`) en production, SoftHSM2 (PKCS#11) en phase 1 ; service de sponsoring avec plafonds et quotas gradués ; dépôt de quatre semaines ; rotation par un nouveau paymaster, répétée sur Arbitrum Sepolia | Accepté |
 | [0022](0022-veilleur-et-alertes.md) | Surveillance et alertes de l'éditeur : veilleur minimal sans base ni clé (timelock et annonces, signataires, dépense du paymaster rapprochée du journal, dépôt), courriel et bilan quotidien, annonce contrôlée ; réapprovisionnement `alimenter-paymaster` | Accepté |
+| [0023](0023-modele-c4-et-mvp.md) | Modèle C4 de la phase 1 et conteneurs du MVP : passerelle de l'éditeur (dépôt IPFS, relais et bundler), gardien de récupération à part, relais de l'éditeur pour bundler, applications Flutter et Next.js, ordre de construction | Accepté |
 
 ## Questions ouvertes
 
@@ -86,6 +87,21 @@ licence est choisie ([0018](0018-licence-du-code.md)).
 L'audit est préparé ([0019](0019-preparation-audit-registre.md), [docs/audit/](../audit/README.md)) :
 consultation des cabinets sur accord de l'utilisateur, démarrage après l'avis du juriste sur
 [0016](0016-donnees-personnelles-du-pilote.md).
+
+## Avancement du MVP (au 2026-11-27)
+
+Carte : [architecture C4](../../architechtures/README.md), décision
+[0023](0023-modele-c4-et-mvp.md). Les démarches juridiques avancent en parallèle ; données
+fictives jusqu'à l'autorisation de l'ARTCI (art. 7 règle 7).
+
+| Brique | État |
+|---|---|
+| Contrats (registre, paymaster, timelock), consultation, sponsoring, nœud IPFS, veilleur, outil de la Safe | **Construits** (Arbitrum Sepolia) |
+| 1. Passerelle de l'éditeur (dépôt IPFS, relais et bundler) | À construire |
+| 2. Application revendeur (Next.js) | À construire |
+| 3. Application propriétaire et acquéreur (Flutter) | À construire |
+| 4. Service de récupération (gardien de l'éditeur) | À construire |
+| 5. Démonstration du MVP avec les applications réelles | À faire |
 
 ## Modèle
 
